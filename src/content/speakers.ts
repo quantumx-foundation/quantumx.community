@@ -24,7 +24,7 @@ export const speakers: Speaker[] = [
   { name: "Akash Deb", title: "Founder & CEO, Elato AI", slug: "akash-deb" },
   { name: "Akshat Agarwal", title: "Founder, Arrayah Australia", slug: "akshat-agarwal" },
   { name: "Raul John Aju", title: "CEO, ThinkCraft.learn", slug: "raul-john-aju" },
-  { name: "Ajmal Ibn Mohammed Althaf", title: "Scientific Lead, QuantumX Foundation", slug: "ajmal" },
+  { name: "Ajmal Ibn Mohammed Althaf", title: "Head of Growth & Scientific Lead, QuantumX Foundation", slug: "ajmal" },
   { name: "Muhammed Ameen Sulaiman", title: "Head of Operations, QuantumX Foundation", slug: "ameen" },
   { name: "Abdul Samad", title: "Head of Ventures, QuantumX Foundation", slug: "abdul-samad" },
   { name: "Shreyansu Panda", title: "Research Engineer, QuantumX Foundation", slug: "shreyansu-panda" },
