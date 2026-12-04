@@ -8,7 +8,6 @@ export type Speaker = {
 /** People who have spoken at QuantumX events, workshops and community sessions. */
 export const speakers: Speaker[] = [
   { name: "Anders Indset", title: "Founder & Chairman, tomorrowmensch AG", slug: "anders-indset" },
-  { name: "Fida AbdulRasheed", title: "Quantum Computing & AI Practitioner", slug: "fida-abdulrasheed" },
   { name: "Dr. Subarna Roy", title: "Chief Data Scientist & Quantum Ambassador, IBM", slug: "subarna-roy" },
   { name: "Shaik Aleem Ur Rehaman", title: "Principal Design Engineer, Microsoft", slug: "shaik-aleem-ur-rehaman" },
   { name: "Vandna Chaturvedi", title: "C-DAC India", slug: "vandna-chaturvedi" },
@@ -26,6 +25,7 @@ export const speakers: Speaker[] = [
   { name: "Akash Deb", title: "Founder & CEO, Elato AI", slug: "akash-deb" },
   { name: "Akshat Agarwal", title: "Founder, Arrayah Australia", slug: "akshat-agarwal" },
   { name: "Raul John Aju", title: "CEO, ThinkCraft.learn", slug: "raul-john-aju" },
+  { name: "Fida AbdulRasheed", title: "Quantum Computing & AI Practitioner", slug: "fida-abdulrasheed" },
   { name: "Ajmal Ibn Mohammed Althaf", title: "Head of Growth & Scientific Lead, QuantumX Foundation", slug: "ajmal" },
   { name: "Muhammed Ameen Sulaiman", title: "Head of Operations, QuantumX Foundation", slug: "ameen" },
   { name: "Abdul Samad", title: "Head of Ventures, QuantumX Foundation", slug: "abdul-samad" },
