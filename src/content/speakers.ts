@@ -7,6 +7,8 @@ export type Speaker = {
 
 /** People who have spoken at QuantumX events, workshops and community sessions. */
 export const speakers: Speaker[] = [
+  { name: "Anders Indset", title: "Founder & Chairman, tomorrowmensch AG", slug: "anders-indset" },
+  { name: "Fida AbdulRasheed", title: "Quantum Computing & AI Practitioner", slug: "fida-abdulrasheed" },
   { name: "Dr. Subarna Roy", title: "Chief Data Scientist & Quantum Ambassador, IBM", slug: "subarna-roy" },
   { name: "Shaik Aleem Ur Rehaman", title: "Principal Design Engineer, Microsoft", slug: "shaik-aleem-ur-rehaman" },
   { name: "Vandna Chaturvedi", title: "C-DAC India", slug: "vandna-chaturvedi" },
