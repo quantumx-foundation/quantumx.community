@@ -5,9 +5,8 @@ import { EventsBrowser } from "@/components/events-browser";
 import { Place } from "@/components/country";
 import { PhotoStrip } from "@/components/photo-strip";
 import { Button, PageHero, Stat, Tag, container } from "@/components/ui";
-import { LUMA_URL, eventCities, events, isUpcoming, sortedEvents } from "@/content/events";
-
-export const revalidate = 86400;
+import { LUMA_URL, eventCities, isUpcoming, sortedEvents } from "@/content/events";
+import { getEvents } from "@/server/content";
 
 export const metadata: Metadata = {
   title: "Events",
@@ -16,8 +15,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/events" },
 };
 
-export default function EventsPage() {
-  const items = sortedEvents().map((event) => ({ ...event, upcoming: isUpcoming(event.date) }));
+export default async function EventsPage() {
+  const events = await getEvents();
+  const items = sortedEvents(events).map((event) => ({ ...event, upcoming: isUpcoming(event.date) }));
   const next = items.find((e) => e.upcoming);
 
   return (
@@ -29,7 +29,7 @@ export default function EventsPage() {
 
       <section className={`${container} grid grid-cols-2 gap-x-6 gap-y-10 pb-16 md:grid-cols-4`}>
         <Stat value={String(events.length)} label="Events" />
-        <Stat value={String(eventCities.length)} label="Cities" />
+        <Stat value={String(eventCities(events).length)} label="Cities" />
         <Stat value={String(events.filter((e) => e.kind === "Workshop").length)} label="Workshops" />
         <Stat value={String(events.filter((e) => e.kind === "Talk").length)} label="Talks" />
       </section>
@@ -38,7 +38,11 @@ export default function EventsPage() {
         <section aria-labelledby="next-title" className={`${container} py-8`}>
           <div className="grid border border-line bg-panel lg:grid-cols-[3fr_2fr]">
             <div className="relative aspect-video lg:aspect-auto lg:min-h-80">
-              <Image src={next.image} alt="" fill sizes="(min-width: 1024px) 640px, 100vw" className="object-cover" />
+              {next.image ? (
+                <Image src={next.image} alt="" fill sizes="(min-width: 1024px) 640px, 100vw" className="object-cover" />
+              ) : (
+                <div aria-hidden className="scanlines absolute inset-0" />
+              )}
             </div>
             <div className="relative flex flex-col p-6 pt-14 sm:p-10 sm:pt-16">
               <div className="absolute left-0 top-0">

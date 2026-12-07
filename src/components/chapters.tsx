@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowField } from "./animations";
 import { BlankFlag, PixelFlag } from "./pixel-flag";
 import { Button, Tag } from "./ui";
-import { chapters, formingChapters, formingCities, listNames, type Chapter } from "@/lib/site";
+import { listNames, type Chapter } from "@/lib/site";
+import { getChapters } from "@/server/content";
 
 function ChapterCard({ chapter, featured }: { chapter: Chapter; featured?: boolean }) {
   const live = chapter.status === "live";
@@ -58,7 +59,8 @@ function OpenChapterCard() {
   );
 }
 
-export function ChapterGrid() {
+export async function ChapterGrid() {
+  const { chapters } = await getChapters();
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-5">
       {chapters.map((chapter, i) => (
@@ -69,7 +71,8 @@ export function ChapterGrid() {
   );
 }
 
-export function ChapterTable() {
+export async function ChapterTable() {
+  const { chapters } = await getChapters();
   const row =
     "grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 py-6 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[7rem_12rem_minmax(0,1fr)] lg:grid-cols-[8rem_14rem_minmax(0,1fr)]";
   return (
@@ -112,7 +115,8 @@ const cityLink = "mt-5 inline-block font-pixel text-xs uppercase tracking-[0.2em
  * Cities inside a live chapter that still need a lead of their own, plus an
  * open card for the ones we haven't named.
  */
-export function CityBoard() {
+export async function CityBoard() {
+  const { formingCities } = await getChapters();
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {formingCities.map((city) => (
@@ -146,7 +150,8 @@ export function CityBoard() {
 }
 
 /** Arrow-field banner inviting people to lead a forming chapter. */
-export function StartChapterBanner({ href = "/chapters/apply" }: { href?: string }) {
+export async function StartChapterBanner({ href = "/chapters/apply" }: { href?: string }) {
+  const { formingChapters } = await getChapters();
   return (
     <section aria-labelledby="start-banner-title" className="relative py-12">
       <ArrowField />

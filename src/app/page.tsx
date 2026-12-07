@@ -16,38 +16,30 @@ import { associates } from "@/content/associates";
 import { crew } from "@/content/crew";
 import { isUpcoming, sortedEvents } from "@/content/events";
 import { hackathon } from "@/content/hackathon";
-import { news } from "@/content/news";
-import { speakers } from "@/content/speakers";
-import { hosts, proof } from "@/lib/proof";
-import {
-  FOUNDATION_URL,
-  SITE_URL,
-  chapters,
-  formingChapters,
-  formingCities,
-  listCities,
-  liveChapters,
-  listNames,
-  socials,
-} from "@/lib/site";
+import { hosts, proofFrom } from "@/lib/proof";
+import { FOUNDATION_URL, SITE_URL, listCities, listNames, socials } from "@/lib/site";
+import { getChapters, getEvents, getNews, getSpeakers } from "@/server/content";
 
-// Upcoming vs past is decided at render time; refresh daily.
-export const revalidate = 86400;
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "QuantumX Community",
-  url: SITE_URL,
-  logo: `${SITE_URL}/logo.png`,
-  sameAs: socials.map((s) => s.href),
-  parentOrganization: { "@type": "Organization", name: "QuantumX Foundation", url: FOUNDATION_URL },
-  areaServed: chapters.map((c) => c.name),
-};
-
-export default function Home() {
-  const upcoming = sortedEvents().slice(0, 6);
+export default async function Home() {
+  const [events, news, speakers, { chapters, liveChapters, formingChapters, formingCities }] = await Promise.all([
+    getEvents(),
+    getNews(),
+    getSpeakers(),
+    getChapters(),
+  ]);
+  const upcoming = sortedEvents(events).slice(0, 6);
   const onTheRoad = news.filter((n) => n.kind === "On the road");
+  const proof = proofFrom(events, news);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "QuantumX Community",
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo.png`,
+    sameAs: socials.map((s) => s.href),
+    parentOrganization: { "@type": "Organization", name: "QuantumX Foundation", url: FOUNDATION_URL },
+    areaServed: chapters.map((c) => c.name),
+  };
 
   return (
     <>

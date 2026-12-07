@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { NewsCard } from "@/components/news-card";
 import { PageHero, container } from "@/components/ui";
-import { news } from "@/content/news";
+import { getNews } from "@/server/content";
 
 export const metadata: Metadata = {
   title: "News",
@@ -9,7 +9,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/news" },
 };
 
-export default function NewsPage() {
+export default async function NewsPage() {
+  const news = await getNews();
   return (
     <>
       <PageHero eyebrow="News" title="Dispatches from the community">

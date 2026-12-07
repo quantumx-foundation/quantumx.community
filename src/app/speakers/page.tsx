@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ApplyForm } from "@/components/apply-form";
 import { SpeakerGrid } from "@/components/speaker-grid";
 import { PageHero, Tag, container } from "@/components/ui";
-import { speakers } from "@/content/speakers";
 import { speakerForm } from "@/lib/forms";
 import { EVENTS_EMAIL } from "@/lib/site";
+import { getSpeakers } from "@/server/content";
 
 export const metadata: Metadata = {
   title: "Speakers",
@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/speakers" },
 };
 
-export default function SpeakersPage() {
+export default async function SpeakersPage() {
+  const speakers = await getSpeakers();
   return (
     <>
       <PageHero eyebrow="Speakers" title="Voices from our stages">

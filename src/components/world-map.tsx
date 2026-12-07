@@ -1,5 +1,6 @@
 import { LAND, WORLD } from "@/content/world";
-import { chapters, type FlagCode } from "@/lib/site";
+import type { FlagCode } from "@/lib/site";
+import { getChapters } from "@/server/content";
 
 /** Which side of its pin a label sits on, where the default (right) would collide. */
 const labelSide: Partial<Record<FlagCode, "left" | "right">> = {
@@ -22,7 +23,8 @@ const landPath = LAND.flatMap((row, y) =>
 ).join("");
 
 /** Dot-matrix world map with a pin per chapter: solid and pulsing when live, hollow while forming. */
-export function WorldMap() {
+export async function WorldMap() {
+  const { chapters } = await getChapters();
   return (
     <figure>
       <svg

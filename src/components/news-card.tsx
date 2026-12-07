@@ -12,13 +12,17 @@ export function NewsCard({ item }: { item: NewsItem }) {
       className="group flex flex-col border border-line bg-panel transition-colors hover:border-dim"
     >
       <div className="relative aspect-[4/3] overflow-hidden">
-        <Image
-          src={item.image}
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-          className="object-cover transition duration-500 group-hover:scale-[1.03]"
-        />
+        {item.image ? (
+          <Image
+            src={item.image}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition duration-500 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div aria-hidden className="scanlines absolute inset-0" />
+        )}
         <div className="absolute left-0 top-0">
           <Tag tone={item.kind === "On the road" ? "purple" : item.kind === "Launch" ? "soft" : "purple"}>{item.kind}</Tag>
         </div>

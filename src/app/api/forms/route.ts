@@ -7,7 +7,7 @@ const PER_HOUR = 10;
 
 /**
  * Every form on the site posts here. It saves the submission to the shared
- * database (the admin portal's inbox), stores any photo in R2, then sends the
+ * database (the admin portal's inbox), stores any photo in the storage bucket, then sends the
  * team alert and the sender's acknowledgement after responding.
  *
  * Fetch callers get JSON. A plain HTML form post (JavaScript off) is sent

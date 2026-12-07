@@ -33,13 +33,17 @@ export function EventCard({ event, upcoming }: { event: EventItem; upcoming: boo
   const body = (
     <>
       <div className="relative aspect-video overflow-hidden border-b border-line bg-panel">
-        <Image
-          src={event.image}
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 270px, (min-width: 640px) 50vw, 100vw"
-          className="object-cover transition duration-500 group-hover:scale-[1.03]"
-        />
+        {event.image ? (
+          <Image
+            src={event.image}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 270px, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition duration-500 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div aria-hidden className="scanlines absolute inset-0" />
+        )}
       </div>
       <div className="flex flex-1 flex-col p-5">
         <h3 className="text-lg leading-snug tracking-tight transition-colors group-hover:text-purple">{event.title}</h3>

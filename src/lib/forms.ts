@@ -1,5 +1,4 @@
 import { gigTypes, orgTypes } from "@/content/gigs";
-import { chapters, formingCities, listCities } from "./site";
 
 /**
  * Where every form posts: src/app/api/forms/route.ts, which saves to the shared
@@ -36,7 +35,8 @@ export type FormSpec = {
   done: { title: string; body: string };
 };
 
-const countries = [...chapters.map((c) => c.name), "Somewhere else"];
+/** The countries the site can draw a flag for, then a catch-all. */
+const countries = ["India", "United Arab Emirates", "United Kingdom", "Singapore", "Malaysia", "Australia", "Kazakhstan", "Saudi Arabia", "Somewhere else"];
 
 const conduct: Field = {
   name: "conduct",
@@ -63,7 +63,8 @@ export const chapterForm: FormSpec = {
       type: "text",
       required: true,
       placeholder: "London",
-      hint: `We're actively looking for leads in ${listCities(formingCities)}, and anywhere else you name.`,
+      // The apply page names the cities looking for leads (from the admin's chapters).
+      hint: "Anywhere you want to start one.",
     },
     { name: "country", label: "Country", type: "select", required: true, options: countries },
     {

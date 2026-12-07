@@ -1,22 +1,17 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { AwsClient } from "aws4fetch";
-import postgres from "postgres";
 import { chapterForm, eventForm, gigForm, speakerForm, volunteerForm, type FormSpec } from "@/lib/forms";
 import { imageExtension, MAX_PHOTO, type Attachment } from "../../netlify/lib/notify";
+import { db, dbConfigured } from "./db";
+import { storageFetch } from "./storage";
+
+export { dbConfigured };
 
 /**
  * Saves form submissions into the shared Neon database that the admin portal
  * (qx-community-admin) manages. The schema lives in that repo's migrations;
  * this side only ever inserts into `people` and `submissions`.
  */
-
-const cache = globalThis as unknown as { __intakeSql?: postgres.Sql };
-export const dbConfigured = () => Boolean(process.env.DATABASE_URL);
-
-function db() {
-  return (cache.__intakeSql ??= postgres(process.env.DATABASE_URL!, { prepare: false, max: 2, idle_timeout: 20, connect_timeout: 10, onnotice: () => {} }));
-}
 
 const specFields = (spec: FormSpec) => spec.fields.map((f) => f.name);
 
@@ -76,24 +71,12 @@ export const photoAttachment = (photo: Photo): Attachment => ({ filename: `photo
  * reads from (S3 API, path-style). Same STORAGE_* variables as the admin.
  */
 async function storePhoto(photo: Photo) {
-  // Netlify reserves AWS_* (Lambda sets its own keys), so hosted builds use
-  // STORAGE_*; locally `neon env pull` writes AWS_*. All four from one set.
-  const env = process.env;
-  const [endpoint, id, secret, region] = env.STORAGE_ENDPOINT
-    ? [env.STORAGE_ENDPOINT, env.STORAGE_ACCESS_KEY_ID, env.STORAGE_SECRET_ACCESS_KEY, env.STORAGE_REGION]
-    : [env.AWS_ENDPOINT_URL_S3, env.AWS_ACCESS_KEY_ID, env.AWS_SECRET_ACCESS_KEY, env.AWS_REGION];
-  const bucket = env.STORAGE_BUCKET || "uploads";
-  if (!endpoint || !id || !secret) {
+  const key = `submissions/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.${photo.ext}`;
+  const response = await storageFetch(key, { method: "PUT", body: photo.bytes as BodyInit, headers: { "Content-Type": photo.type } });
+  if (!response) {
     console.warn("Storage is not configured; the photo goes by email only.");
     return null;
   }
-  const key = `submissions/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.${photo.ext}`;
-  const aws = new AwsClient({ accessKeyId: id, secretAccessKey: secret, service: "s3", region: region || "auto" });
-  const response = await aws.fetch(`${endpoint.replace(/\/$/, "")}/${bucket}/${key}`, {
-    method: "PUT",
-    body: photo.bytes as BodyInit,
-    headers: { "Content-Type": photo.type },
-  });
   if (!response.ok) {
     console.error("Storage refused the photo:", response.status);
     return null;

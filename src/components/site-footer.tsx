@@ -4,7 +4,8 @@ import { DiscordGate } from "./discord-gate";
 import { LogoMark } from "./logo-mark";
 import { PixelLogo } from "./pixel-logo";
 import { container } from "./ui";
-import { EVENTS_EMAIL, FOUNDATION_URL, formingChapters, liveChapters, listNames, navLinks, socials } from "@/lib/site";
+import { EVENTS_EMAIL, FOUNDATION_URL, listNames, navLinks, socials } from "@/lib/site";
+import { getChapters } from "@/server/content";
 
 const groups = [
   {
@@ -22,7 +23,8 @@ const groups = [
   },
 ];
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const { liveChapters, formingChapters } = await getChapters();
   return (
     <footer className="mt-24">
       <div className={`${container} grid gap-12 py-16 lg:grid-cols-[1.4fr_3fr]`}>

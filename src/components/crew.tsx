@@ -29,7 +29,7 @@ function JoinCrewCard({ first }: { first?: boolean }) {
 /** Crew portraits, always ending in a slot that links to the volunteer form. */
 export function CrewGrid({ items }: { items: CrewMember[] }) {
   return (
-    <SpeakerGrid folder="crew" items={items.map((m) => ({ name: m.name, title: `${m.role} · ${m.city}`, slug: m.slug }))}>
+    <SpeakerGrid items={items.map((m) => ({ name: m.name, title: `${m.role} · ${m.city}`, image: `/images/crew/${m.slug}.webp` }))}>
       <JoinCrewCard first={items.length === 0} />
     </SpeakerGrid>
   );

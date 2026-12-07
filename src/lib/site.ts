@@ -66,35 +66,7 @@ export type Chapter = {
   pin: { lat: number; lng: number };
 };
 
-const forming = "Looking for founding members and chapter leads.";
-
-export const chapters: Chapter[] = [
-  {
-    code: "in",
-    name: "India",
-    short: "India",
-    status: "live",
-    summary: "Meetups, study circles, workshops and hackathons.",
-    pin: { lat: 12.97, lng: 77.59 },
-  },
-  {
-    code: "ae",
-    name: "United Arab Emirates",
-    short: "UAE",
-    status: "live",
-    summary: "Meetups, speaker sessions and workshops.",
-    pin: { lat: 25.2, lng: 55.27 },
-  },
-  { code: "gb", name: "United Kingdom", short: "UK", status: "forming", summary: forming, pin: { lat: 51.51, lng: -0.13 } },
-  { code: "sg", name: "Singapore", short: "Singapore", status: "forming", summary: forming, pin: { lat: 1.35, lng: 103.82 } },
-  { code: "my", name: "Malaysia", short: "Malaysia", status: "forming", summary: forming, pin: { lat: 3.14, lng: 101.69 } },
-  { code: "au", name: "Australia", short: "Australia", status: "forming", summary: forming, pin: { lat: -33.87, lng: 151.21 } },
-  { code: "kz", name: "Kazakhstan", short: "Kazakhstan", status: "forming", summary: forming, pin: { lat: 51.17, lng: 71.43 } },
-  { code: "sa", name: "Saudi Arabia", short: "Saudi Arabia", status: "forming", summary: forming, pin: { lat: 24.71, lng: 46.68 } },
-];
-
-export const liveChapters = chapters.filter((c) => c.status === "live");
-export const formingChapters = chapters.filter((c) => c.status === "forming");
+/* Chapters and cities are managed in the admin portal (Chapters); see src/server/content.ts. */
 
 export type City = {
   name: string;
@@ -103,22 +75,6 @@ export type City = {
   /** "live" once a city has a lead running it, "forming" while we look for one. */
   status: "live" | "forming";
 };
-
-/**
- * Cities inside a live chapter. A country goes live first; the cities under it
- * each need their own lead before they run on their own.
- */
-export const cities: City[] = [
-  { name: "Bengaluru", country: "in", status: "live" },
-  { name: "Delhi", country: "in", status: "forming" },
-  { name: "Hyderabad", country: "in", status: "forming" },
-  { name: "Pune", country: "in", status: "forming" },
-  { name: "Kochi", country: "in", status: "forming" },
-  { name: "Chennai", country: "in", status: "forming" },
-];
-
-export const liveCities = cities.filter((c) => c.status === "live");
-export const formingCities = cities.filter((c) => c.status === "forming");
 
 /** "A, B and C" */
 export function listNames(items: Array<string | { short: string }>) {

@@ -4,23 +4,17 @@ import { DiscordGate } from "@/components/discord-gate";
 import { NewsCard } from "@/components/news-card";
 import { Button, PageHero, Tag, container } from "@/components/ui";
 import { WorldMap } from "@/components/world-map";
-import { news } from "@/content/news";
-import {
-  FNB_URL,
-  formingChapters,
-  formingCities,
-  listCities,
-  liveChapters,
-  liveCities,
-  listNames,
-  SWAG_URL,
-} from "@/lib/site";
+import { FNB_URL, listCities, listNames, SWAG_URL, type City } from "@/lib/site";
+import { getChapters, getNews } from "@/server/content";
 
-export const metadata: Metadata = {
-  title: "Chapters",
-  description: `QuantumX Community chapters: live in ${listNames(liveChapters)}, forming in ${listNames(formingChapters)}. Find yours or start one.`,
-  alternates: { canonical: "/chapters" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { liveChapters, formingChapters } = await getChapters();
+  return {
+    title: "Chapters",
+    description: `QuantumX Community chapters: live in ${listNames(liveChapters)}, forming in ${listNames(formingChapters)}. Find yours or start one.`,
+    alternates: { canonical: "/chapters" },
+  };
+}
 
 const steps = [
   {
@@ -41,7 +35,7 @@ const steps = [
   },
 ];
 
-const faq = [
+const faqFor = (formingCities: City[]) => [
   {
     q: "Do I need to be a quantum expert to lead a chapter?",
     a: "No. You need to be organised and curious. The community brings the expertise; your job is to bring people together.",
@@ -90,8 +84,10 @@ const faq = [
   },
 ];
 
-export default function ChaptersPage() {
+export default async function ChaptersPage() {
+  const [{ liveChapters, formingChapters, liveCities, formingCities }, news] = await Promise.all([getChapters(), getNews()]);
   const abroad = news.filter((n) => n.kind === "On the road");
+  const faq = faqFor(formingCities);
 
   return (
     <>

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Geist_Pixel } from "next/font/google";
 import Script from "next/script";
-import { formingChapters, GA_MEASUREMENT_ID, liveChapters, listNames } from "@/lib/site";
+import { GA_MEASUREMENT_ID, listNames } from "@/lib/site";
+import { getChapters } from "@/server/content";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -26,26 +27,33 @@ const geistPixel = Geist_Pixel({
 });
 
 const title = "QuantumX Community";
-const description = `A global community for people learning, researching and building quantum technology. Live in ${listNames(liveChapters)}; forming in ${listNames(formingChapters)}.`;
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://quantumx.community"),
-  title: { default: title, template: `%s · ${title}` },
-  description,
-  alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    url: "/",
-    siteName: title,
-    title,
+// Listings come from the admin portal's database. The admin asks for a rebuild
+// on every change (see /api/revalidate); this hourly refresh is the backstop.
+export const revalidate = 3600;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { liveChapters, formingChapters } = await getChapters();
+  const description = `A global community for people learning, researching and building quantum technology. Live in ${listNames(liveChapters)}; forming in ${listNames(formingChapters)}.`;
+  return {
+    metadataBase: new URL("https://quantumx.community"),
+    title: { default: title, template: `%s · ${title}` },
     description,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-  },
-};
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      url: "/",
+      siteName: title,
+      title,
+      description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

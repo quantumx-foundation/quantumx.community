@@ -3,13 +3,17 @@ import Link from "next/link";
 import { ApplyForm } from "@/components/apply-form";
 import { PageHero, Tag, container } from "@/components/ui";
 import { chapterForm } from "@/lib/forms";
-import { EVENTS_EMAIL, FNB_URL, formingChapters, formingCities, listCities, listNames, SWAG_URL } from "@/lib/site";
+import { EVENTS_EMAIL, FNB_URL, listCities, listNames, SWAG_URL } from "@/lib/site";
+import { getChapters } from "@/server/content";
 
-export const metadata: Metadata = {
-  title: "Start a chapter",
-  description: `Apply to lead a QuantumX Community chapter in your city. Chapters are forming in ${listNames(formingChapters)}, city leads are wanted in ${listCities(formingCities)}, and anywhere else you want to start one.`,
-  alternates: { canonical: "/chapters/apply" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { formingChapters, formingCities } = await getChapters();
+  return {
+    title: "Start a chapter",
+    description: `Apply to lead a QuantumX Community chapter in your city. Chapters are forming in ${listNames(formingChapters)}, city leads are wanted in ${listCities(formingCities)}, and anywhere else you want to start one.`,
+    alternates: { canonical: "/chapters/apply" },
+  };
+}
 
 const expectations = [
   {
@@ -65,7 +69,17 @@ const next = [
   { when: "You go live", what: "Your chapter gets its flag on the chapters page and its own channel." },
 ];
 
-export default function ApplyPage() {
+export default async function ApplyPage() {
+  const { formingChapters, formingCities } = await getChapters();
+  // Name the cities looking for a lead beside the city field.
+  const form = {
+    ...chapterForm,
+    fields: chapterForm.fields.map((f) =>
+      f.name === "city" && formingCities.length
+        ? { ...f, hint: `We're actively looking for leads in ${listCities(formingCities)}, and anywhere else you name.` }
+        : f,
+    ),
+  };
   return (
     <>
       <PageHero eyebrow="Start a chapter" title="Apply to lead a chapter in your city">
@@ -103,7 +117,7 @@ export default function ApplyPage() {
           budget yet.
         </p>
         <div className="mt-12">
-          <ApplyForm form={chapterForm} />
+          <ApplyForm form={form} />
         </div>
       </section>
 
