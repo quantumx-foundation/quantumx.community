@@ -52,8 +52,8 @@ export const chapterForm: FormSpec = {
     body: "Thank you. We read every one and reply within about a week, usually sooner. While you wait, join the Discord and say hello: that's where your first members will come from.",
   },
   fields: [
-    { name: "name", label: "Your name", type: "text", required: true },
-    { name: "email", label: "Email", type: "email", required: true },
+    { name: "name", label: "Your name", type: "text", required: true, placeholder: "Priya Nair" },
+    { name: "email", label: "Email", type: "email", required: true, placeholder: "you@example.com" },
     {
       name: "city",
       label: "City",
@@ -75,6 +75,7 @@ export const chapterForm: FormSpec = {
       name: "coleads",
       label: "Who is with you",
       type: "textarea",
+      placeholder: "Aisha, events lead at the coding club. Rahul, physics PhD. Still looking for a third.",
       hint: "Chapters run best with three people. Names and roles if you have them, or tell us you're looking.",
     },
     {
@@ -82,6 +83,7 @@ export const chapterForm: FormSpec = {
       label: "Why your city, and what you would run first",
       type: "textarea",
       required: true,
+      placeholder: "There's no quantum community here yet. I'd start with a monthly intro meetup at our campus.",
       hint: "A meetup, a study circle, a campus workshop. Small and specific beats ambitious and vague.",
     },
     { name: "links", label: "A link to you", type: "text", placeholder: "LinkedIn, GitHub or a site" },
@@ -98,8 +100,8 @@ export const volunteerForm: FormSpec = {
     body: "Thank you. We'll reach out before the next event near you. Join the Discord in the meantime: that's where the crew plans each event.",
   },
   fields: [
-    { name: "name", label: "Your name", type: "text", required: true },
-    { name: "email", label: "Email", type: "email", required: true },
+    { name: "name", label: "Your name", type: "text", required: true, placeholder: "Priya Nair" },
+    { name: "email", label: "Email", type: "email", required: true, placeholder: "you@example.com" },
     {
       name: "phone",
       label: "Phone or WhatsApp",
@@ -134,7 +136,8 @@ export const volunteerForm: FormSpec = {
       label: "Why you want to help",
       type: "textarea",
       required: true,
-      hint: "A line or two is plenty. Tell us if you've helped run events before.",
+      placeholder: "I helped run our college tech fest and want to meet more people into quantum.",
+      hint: "Please don't use AI. Be yourself: a line or two in your own words is plenty. Tell us if you've helped run events before.",
     },
     { name: "links", label: "A link to you", type: "text", placeholder: "LinkedIn, GitHub or Instagram" },
     {
@@ -164,7 +167,7 @@ export const gigForm: FormSpec = {
   },
   fields: [
     { name: "role", label: "Role", type: "text", required: true, placeholder: "Quantum Software Engineer" },
-    { name: "company", label: "Company or lab", type: "text", required: true },
+    { name: "company", label: "Company or lab", type: "text", required: true, placeholder: "IBM Research" },
     { name: "orgType", label: "Organisation type", type: "select", required: true, options: [...orgTypes] },
     { name: "location", label: "Location", type: "text", required: true, placeholder: "Bengaluru, India" },
     { name: "setup", label: "Where the work happens", type: "select", required: true, options: ["On-site", "Hybrid", "Remote"] },
@@ -182,10 +185,11 @@ export const gigForm: FormSpec = {
       name: "about",
       label: "Anything we should know",
       type: "textarea",
+      placeholder: "Open to final year students. No visa sponsorship.",
       hint: "Who it suits, whether students can apply, visa sponsorship. Optional.",
     },
-    { name: "contact", label: "Your name", type: "text", required: true },
-    { name: "email", label: "Your email", type: "email", required: true, hint: "We use it only to confirm the listing." },
+    { name: "contact", label: "Your name", type: "text", required: true, placeholder: "Priya Nair" },
+    { name: "email", label: "Your email", type: "email", required: true, placeholder: "you@company.com", hint: "We use it only to confirm the listing." },
   ],
 };
 
@@ -198,8 +202,8 @@ export const speakerForm: FormSpec = {
     body: "We'll be in touch when there's a session that fits, usually within a couple of weeks. Join the Discord in the meantime: that's where chapters look for speakers.",
   },
   fields: [
-    { name: "name", label: "Your name", type: "text", required: true },
-    { name: "email", label: "Email", type: "email", required: true },
+    { name: "name", label: "Your name", type: "text", required: true, placeholder: "Priya Nair" },
+    { name: "email", label: "Email", type: "email", required: true, placeholder: "you@example.com" },
     { name: "phone", label: "Phone or WhatsApp", type: "tel" },
     {
       name: "social",
@@ -225,8 +229,8 @@ export const eventForm: FormSpec = {
     body: "Thank you. We'll come back within a week with what we can cover, and questions if we have any. Join the Discord in the meantime: we can put your event in front of everyone nearby.",
   },
   fields: [
-    { name: "organiser", label: "Your name", type: "text", required: true },
-    { name: "email", label: "Email", type: "email", required: true },
+    { name: "organiser", label: "Your name", type: "text", required: true, placeholder: "Priya Nair" },
+    { name: "email", label: "Email", type: "email", required: true, placeholder: "you@example.com" },
     {
       name: "phone",
       label: "Phone or WhatsApp",
@@ -270,6 +274,7 @@ export const eventForm: FormSpec = {
       label: "Venue",
       type: "textarea",
       required: true,
+      placeholder: "Central Lecture Theatre, IIT Madras, Chennai 600036",
       hint: "Name and address. If it's online, name the platform instead.",
     },
     {
@@ -294,6 +299,7 @@ export const eventForm: FormSpec = {
       label: "What the event is, and who it's for",
       type: "textarea",
       required: true,
+      placeholder: "A half-day Qiskit workshop for undergrads, with two talks and a hands-on session.",
       hint: "The agenda, the speakers you have lined up, and who you expect in the room.",
     },
     {
@@ -308,6 +314,7 @@ export const eventForm: FormSpec = {
       label: "What that looks like",
       type: "textarea",
       required: true,
+      placeholder: "Lunch for 80 at about ₹250 a head, and 60 tees (mostly M and L).",
       hint: "Headcount for food, rough numbers and tee sizes for swag, and a quote or a per-head cost if you have one.",
     },
     {

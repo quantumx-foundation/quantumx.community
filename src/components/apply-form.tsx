@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { DiscordGate, unlockDiscord } from "./discord-gate";
 import { Turnstile } from "./turnstile";
+import { DEFAULT_DIAL_CODE, dialCodes, flag } from "@/lib/dial-codes";
 import { FORM_ACTION, type Field, type FormSpec } from "@/lib/forms";
 import { EVENTS_EMAIL } from "@/lib/site";
 
-const inputClass =
-  "mt-3 w-full border border-line bg-bg px-4 py-3 text-fg outline-none transition-colors placeholder:text-muted/60 focus:border-purple";
+/** The look of every input, without the spacing, so composite fields can lay out their own. */
+const fieldClass =
+  "border border-line bg-bg px-4 py-3 text-fg outline-none transition-colors placeholder:text-muted/60 focus:border-purple";
+const inputClass = `mt-3 w-full ${fieldClass}`;
 
 /**
  * Pins a date input's earliest allowed day, counted from today in the
@@ -71,6 +74,23 @@ async function shrinkPhoto(file: File): Promise<File> {
   }
 }
 
+/** The country code picker's field name, folded into the phone number before sending. */
+const dialField = (name: string) => `${name}-code`;
+
+/**
+ * Prefixes each phone number with the country code picked beside it, so the
+ * stored value reads "+91 98765 43210". A number typed with its own "+" keeps it.
+ */
+function joinDialCodes(data: FormData, fields: Field[]) {
+  for (const field of fields) {
+    if (field.type !== "tel") continue;
+    const code = String(data.get(dialField(field.name)) ?? "");
+    data.delete(dialField(field.name));
+    const number = String(data.get(field.name) ?? "").trim();
+    if (number && !number.startsWith("+")) data.set(field.name, `${code} ${number}`);
+  }
+}
+
 function Label({ field }: { field: Field }) {
   return (
     <>
@@ -114,6 +134,7 @@ export function ApplyForm({ form }: { form: FormSpec }) {
     event.preventDefault();
     setStatus("sending");
     const data = new FormData(event.currentTarget);
+    joinDialCodes(data, form.fields);
     const files = form.fields.filter((field) => field.type === "file");
     try {
       // A form with a file goes up as multipart, which Netlify needs for uploads.
@@ -195,7 +216,31 @@ export function ApplyForm({ form }: { form: FormSpec }) {
             <label key={field.name} className={`block ${field.type === "textarea" ? "sm:col-span-2" : ""}`}>
               <Label field={field} />
               {field.type === "textarea" ? (
-                <textarea name={field.name} required={field.required} maxLength={maxLength(field.type)} rows={5} className={inputClass} />
+                <textarea name={field.name} required={field.required} placeholder={field.placeholder} maxLength={maxLength(field.type)} rows={5} className={inputClass} />
+              ) : field.type === "tel" ? (
+                <span className="mt-3 flex gap-2">
+                  <select
+                    name={dialField(field.name)}
+                    aria-label="Country code"
+                    defaultValue={DEFAULT_DIAL_CODE}
+                    className={`select shrink-0 ${fieldClass}`}
+                  >
+                    {dialCodes.map(({ iso, country, code }) => (
+                      <option key={iso} value={code} title={country}>
+                        {flag(iso)} {code}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="tel"
+                    name={field.name}
+                    required={field.required}
+                    placeholder={field.placeholder ?? "98765 43210"}
+                    maxLength={maxLength(field.type)}
+                    autoComplete="tel-national"
+                    className={`w-full min-w-0 ${fieldClass}`}
+                  />
+                </span>
               ) : field.type === "file" ? (
                 <input
                   type="file"
