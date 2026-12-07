@@ -16,8 +16,9 @@
 # (Functions) to turn on the Cloudflare bot check on those forms.
 # Forms save to the admin portal's Neon database through /api/forms: set
 # DATABASE_URL (Neon pooled string) and, for photos, the Neon storage keys
-# AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_ENDPOINT_URL_S3, AWS_REGION
-# (Functions). The schema lives in the admin-quantumx-community repo.
+# STORAGE_ENDPOINT, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY,
+# STORAGE_REGION and STORAGE_BUCKET (Functions; Netlify reserves AWS_*).
+# The schema lives in the admin-quantumx-community repo.
 
 # Static files only: the CDN serves them without asking Next. Pages get the
 # same headers from next.config.ts; keep the two in step.

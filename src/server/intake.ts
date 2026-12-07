@@ -73,11 +73,16 @@ export const photoAttachment = (photo: Photo): Attachment => ({ filename: `photo
 
 /**
  * Puts a photo in the private Neon Object Storage bucket the admin portal
- * reads from (S3 API, path-style). Same AWS_* variables as the admin.
+ * reads from (S3 API, path-style). Same STORAGE_* variables as the admin.
  */
 async function storePhoto(photo: Photo) {
-  const { AWS_ENDPOINT_URL_S3: endpoint, AWS_ACCESS_KEY_ID: id, AWS_SECRET_ACCESS_KEY: secret, AWS_REGION: region } = process.env;
-  const bucket = process.env.STORAGE_BUCKET || "uploads";
+  // Netlify reserves AWS_* (Lambda sets its own keys), so hosted builds use
+  // STORAGE_*; locally `neon env pull` writes AWS_*. All four from one set.
+  const env = process.env;
+  const [endpoint, id, secret, region] = env.STORAGE_ENDPOINT
+    ? [env.STORAGE_ENDPOINT, env.STORAGE_ACCESS_KEY_ID, env.STORAGE_SECRET_ACCESS_KEY, env.STORAGE_REGION]
+    : [env.AWS_ENDPOINT_URL_S3, env.AWS_ACCESS_KEY_ID, env.AWS_SECRET_ACCESS_KEY, env.AWS_REGION];
+  const bucket = env.STORAGE_BUCKET || "uploads";
   if (!endpoint || !id || !secret) {
     console.warn("Storage is not configured; the photo goes by email only.");
     return null;
