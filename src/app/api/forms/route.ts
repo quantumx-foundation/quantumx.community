@@ -48,6 +48,9 @@ export async function POST(request: Request) {
   if (["chapter-application", "volunteer", "event-support", "speaker", "gig", "discord", "player"].includes(form) && !data.email) {
     return back(false, 400, "An email address is needed.");
   }
+  if (["chapter-application", "volunteer"].includes(form) && (data.phone ?? "").replace(/\D/g, "").length < 7) {
+    return back(false, 400, "A phone or WhatsApp number is needed.");
+  }
 
   let photo = null;
   for (const field of FILES[form] ?? []) {

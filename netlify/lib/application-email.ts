@@ -36,7 +36,9 @@ export function renderApplicationEmail(data: Application) {
   const entries: Entry[] = [
     ["Name", escapeHtml(name)],
     ["Email", email ? mailtoLink(email) : escapeHtml(get("email")) || blank],
+    ["Phone", escapeHtml(get("phone")) || blank],
     ["City", escapeHtml(get("city")) || blank],
+    ["Campus", escapeHtml(get("campus")) || blank],
     ["Country", escapeHtml(get("country")) || blank],
     ["What they do", escapeMultiline(get("background")) || blank],
     ["Who is with them", escapeMultiline(get("coleads")) || blank],
@@ -63,5 +65,5 @@ export function renderApplicationEmail(data: Application) {
 
 export function renderApplicationText(data: Application) {
   const intro = `${applicantName(data)} wants to start a QuantumX chapter in ${applicationPlace(data)}.`;
-  return renderText(intro, data, ["name", "email", "city", "country", "background", "coleads", "plan", "links"]);
+  return renderText(intro, data, ["name", "email", "phone", "city", "campus", "country", "background", "coleads", "plan", "links"]);
 }

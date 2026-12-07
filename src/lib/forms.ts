@@ -58,6 +58,13 @@ export const chapterForm: FormSpec = {
     { name: "name", label: "Your name", type: "text", required: true, placeholder: "Priya Nair" },
     { name: "email", label: "Email", type: "email", required: true, placeholder: "you@example.com" },
     {
+      name: "phone",
+      label: "Phone or WhatsApp",
+      type: "tel",
+      required: true,
+      hint: "So we can reach you quickly about your chapter.",
+    },
+    {
       name: "city",
       label: "City",
       type: "text",
@@ -118,6 +125,7 @@ export const volunteerForm: FormSpec = {
       name: "phone",
       label: "Phone or WhatsApp",
       type: "tel",
+      required: true,
       hint: "So the event lead can reach you on the day.",
     },
     { name: "city", label: "City", type: "text", required: true, placeholder: "Bengaluru" },
