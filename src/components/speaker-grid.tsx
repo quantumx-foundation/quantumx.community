@@ -1,6 +1,7 @@
 import Image from "next/image";
 
-export type Portrait = { name: string; title: string; image: string | null };
+/** `place` is a second line under the title (the city, for crew). */
+export type Portrait = { name: string; title: string; place?: string; image: string | null };
 
 /** "Priya Nair" → "PN": the stand-in when there's no photo yet. */
 const initials = (name: string) =>
@@ -47,8 +48,13 @@ export function SpeakerGrid({
               </div>
             )}
           </div>
-          <p className="mt-4 leading-snug">{person.name}</p>
-          <p className="mt-1 text-sm leading-snug text-muted">{person.title}</p>
+          <p className="mt-4 leading-snug [overflow-wrap:anywhere]">{person.name}</p>
+          {person.title && <p className="mt-1 text-sm leading-snug text-muted">{person.title}</p>}
+          {person.place && (
+            <p title={person.place} className="line-clamp-2 text-sm leading-snug text-muted [overflow-wrap:anywhere]">
+              {person.place}
+            </p>
+          )}
         </li>
       ))}
       {children}

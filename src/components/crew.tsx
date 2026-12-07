@@ -26,10 +26,13 @@ function JoinCrewCard({ first }: { first?: boolean }) {
   );
 }
 
+/** "Kochi(College)" → "Kochi (College)": typed cities, made to read and wrap well. */
+const tidyPlace = (city: string) => city.replace(/\s*\(\s*/g, " (").replace(/\s*\)/g, ")").replace(/\s+/g, " ").trim();
+
 /** Crew portraits, always ending in a slot that links to the volunteer form. */
 export function CrewGrid({ items }: { items: CrewMember[] }) {
   return (
-    <SpeakerGrid items={items.map((m) => ({ name: m.name, title: [m.role, m.city].filter(Boolean).join(" · "), image: m.image }))}>
+    <SpeakerGrid items={items.map((m) => ({ name: m.name, title: m.role, place: tidyPlace(m.city), image: m.image }))}>
       <JoinCrewCard first={items.length === 0} />
     </SpeakerGrid>
   );
