@@ -105,7 +105,15 @@ export const chapterForm: FormSpec = {
       placeholder: "There's no quantum community here yet. I'd start with a monthly intro meetup at our campus.",
       hint: "A meetup, a study circle, a campus workshop. Small and specific beats ambitious and vague.",
     },
-    { name: "links", label: "A link to you", type: "text", placeholder: "LinkedIn, GitHub or a site" },
+    { name: "links", label: "A link to you", type: "text", placeholder: "LinkedIn, X or Instagram" },
+    {
+      name: "headshot",
+      label: "A photo of you",
+      type: "file",
+      required: true,
+      accept: "image/*",
+      hint: "A clear, recent photo of your face. It's for the team; if you lead a chapter, we'll ask before showing it anywhere.",
+    },
     { ...conduct, label: "I have read the %s and will run my chapter by it." },
   ],
 };

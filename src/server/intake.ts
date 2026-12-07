@@ -17,7 +17,7 @@ const specFields = (spec: FormSpec) => spec.fields.map((f) => f.name);
 
 /** Fields each form may send. Anything else is dropped before it is stored. */
 export const FIELDS: Record<string, string[]> = {
-  "chapter-application": specFields(chapterForm),
+  "chapter-application": specFields(chapterForm).filter((f) => f !== "headshot"),
   volunteer: specFields(volunteerForm).filter((f) => f !== "headshot"),
   "event-support": specFields(eventForm),
   gig: specFields(gigForm),
@@ -27,7 +27,7 @@ export const FIELDS: Record<string, string[]> = {
 };
 
 /** Form fields that carry a file, by form. */
-export const FILES: Record<string, string[]> = { volunteer: ["headshot"] };
+export const FILES: Record<string, string[]> = { volunteer: ["headshot"], "chapter-application": ["headshot"] };
 
 const MAX_FIELD = 4000;
 

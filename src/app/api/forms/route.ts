@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     if (read === "too-big") return back(false, 413, "That photo is too large. Please pick one under 7 MB.");
     photo = read;
   }
-  if (form === "volunteer" && !photo) return back(false, 400, "Please add a photo of yourself (JPG, PNG, HEIC or WebP).");
+  if ((form === "volunteer" || form === "chapter-application") && !photo) return back(false, 400, "Please add a photo of yourself (JPG, PNG, HEIC or WebP).");
 
   const turnstile = await passesTurnstile(String(raw.get("cf-turnstile-response") ?? "") || undefined);
 
