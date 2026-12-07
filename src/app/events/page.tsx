@@ -6,7 +6,7 @@ import { Place } from "@/components/country";
 import { PhotoStrip } from "@/components/photo-strip";
 import { Button, PageHero, Stat, Tag, container } from "@/components/ui";
 import { LUMA_URL, eventCities, isUpcoming, sortedEvents } from "@/content/events";
-import { getEvents } from "@/server/content";
+import { getEvents, getMoments } from "@/server/content";
 
 export const metadata: Metadata = {
   title: "Events",
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function EventsPage() {
-  const events = await getEvents();
+  const [events, moments] = await Promise.all([getEvents(), getMoments()]);
   const items = sortedEvents(events).map((event) => ({ ...event, upcoming: isUpcoming(event.date) }));
   const next = items.find((e) => e.upcoming);
 
@@ -86,7 +86,7 @@ export default async function EventsPage() {
       </section>
 
       <section aria-label="Photos from past events" className="py-16">
-        <PhotoStrip />
+        <PhotoStrip moments={moments} />
       </section>
     </>
   );

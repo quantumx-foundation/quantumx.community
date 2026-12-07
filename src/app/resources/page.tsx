@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ResourceLibrary } from "@/components/resource-library";
 import { Button, PageHero, container } from "@/components/ui";
-import { resources } from "@/content/resources";
+import { getResources } from "@/server/content";
 import { EVENTS_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -11,7 +11,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/resources" },
 };
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
+  const resources = await getResources();
   return (
     <>
       <PageHero eyebrow={`${resources.length} resources`} title="Where to learn quantum, sorted">
@@ -20,7 +21,7 @@ export default function ResourcesPage() {
       </PageHero>
 
       <section className={`${container} py-8`}>
-        <ResourceLibrary />
+        <ResourceLibrary resources={resources} />
       </section>
 
       <section className={`${container} py-24`}>

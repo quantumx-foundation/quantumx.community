@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ApplyForm } from "@/components/apply-form";
 import { CrewGrid } from "@/components/crew";
 import { PageHero, Tag, container } from "@/components/ui";
-import { crew } from "@/content/crew";
+import { getCrew } from "@/server/content";
 import { volunteerForm } from "@/lib/forms";
 import { EVENTS_EMAIL } from "@/lib/site";
 
@@ -41,7 +41,8 @@ const expectations = [
   },
 ];
 
-export default function CrewPage() {
+export default async function CrewPage() {
+  const crew = await getCrew();
   return (
     <>
       <PageHero eyebrow="The crew" title="The people who make the room happen">

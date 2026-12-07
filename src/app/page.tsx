@@ -12,24 +12,27 @@ import { Programs } from "@/components/programs";
 import { SpeakerGrid } from "@/components/speaker-grid";
 import { Button, SectionHeading, Stat, Tag, container } from "@/components/ui";
 import { WorldMap } from "@/components/world-map";
-import { associates } from "@/content/associates";
-import { crew } from "@/content/crew";
 import { isUpcoming, sortedEvents } from "@/content/events";
 import { hackathon } from "@/content/hackathon";
-import { hosts, proofFrom } from "@/lib/proof";
+import type { Associate } from "@/content/associates";
+import { proofFrom } from "@/lib/proof";
 import { FOUNDATION_URL, SITE_URL, listNames, listSome, socials } from "@/lib/site";
-import { getChapters, getEvents, getNews, getSpeakers } from "@/server/content";
+import { getChapters, getCrew, getEvents, getMoments, getNews, getPartners, getSettings, getSpeakers } from "@/server/content";
 
 export default async function Home() {
-  const [events, news, speakers, { chapters, live, forming }] = await Promise.all([
+  const [events, news, speakers, { chapters, live, forming }, crew, associates, moments, { stats, hosts }] = await Promise.all([
     getEvents(),
     getNews(),
     getSpeakers(),
     getChapters(),
+    getCrew(),
+    getPartners(),
+    getMoments(),
+    getSettings(),
   ]);
   const upcoming = sortedEvents(events).slice(0, 6);
   const onTheRoad = news.filter((n) => n.kind === "On the road");
-  const proof = proofFrom(events, news);
+  const proof = proofFrom(stats, events, news);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -116,19 +119,7 @@ export default async function Home() {
         <ul className="mx-auto mt-14 flex max-w-6xl flex-wrap justify-center gap-y-12 lg:gap-y-16">
           {associates.map((associate) => (
             <li key={associate.name} className="flex basis-1/2 items-center justify-center px-4 sm:basis-1/4">
-              <div
-                className={`relative w-full max-w-[9.5rem] opacity-60 transition-opacity duration-300 hover:opacity-100 ${
-                  associate.tall ? "h-14 sm:h-[4.5rem]" : "h-10 sm:h-12"
-                }`}
-              >
-                <Image
-                  src={associate.logo}
-                  alt={associate.name}
-                  fill
-                  sizes="160px"
-                  className={`object-contain ${associate.dark ? "" : "invert"}`}
-                />
-              </div>
+              <PartnerLogo associate={associate} />
             </li>
           ))}
         </ul>
@@ -193,7 +184,7 @@ export default async function Home() {
           </p>
         </div>
         <div className="mt-12">
-          <PhotoStrip />
+          <PhotoStrip moments={moments} />
         </div>
       </section>
 
@@ -327,5 +318,25 @@ export default async function Home() {
 
       <StartChapterBanner />
     </>
+  );
+}
+
+/** One logo on the "Trusted associates" wall, linked when the admin gave it a website. */
+function PartnerLogo({ associate }: { associate: Associate }) {
+  const logo = (
+    <div
+      className={`relative w-full max-w-[9.5rem] opacity-60 transition-opacity duration-300 hover:opacity-100 ${
+        associate.tall ? "h-14 sm:h-[4.5rem]" : "h-10 sm:h-12"
+      }`}
+    >
+      <Image src={associate.logo} alt={associate.name} fill sizes="160px" className={`object-contain ${associate.dark ? "" : "invert"}`} />
+    </div>
+  );
+  return associate.url ? (
+    <a href={associate.url} target="_blank" rel="noopener noreferrer" className="flex w-full justify-center">
+      {logo}
+    </a>
+  ) : (
+    logo
   );
 }

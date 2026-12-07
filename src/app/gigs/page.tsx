@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { ApplyForm } from "@/components/apply-form";
+import { JobBoard } from "@/components/job-board";
 import { PageHero, Tag, container } from "@/components/ui";
 import { gigForm } from "@/lib/forms";
+import { getGigs, getSettings } from "@/server/content";
 
 export const metadata: Metadata = {
   title: "Gig board",
@@ -10,15 +12,34 @@ export const metadata: Metadata = {
   alternates: { canonical: "/gigs" },
 };
 
-export default function GigsPage() {
+export default async function GigsPage() {
+  // The listings show only when the admin turns the board on (Website, Site settings).
+  const [{ gigBoard }, all] = await Promise.all([getSettings(), getGigs()]);
+  const gigs = gigBoard ? all : [];
+
   return (
     <>
       <PageHero eyebrow="Gig board" title="Work in quantum">
-        Hiring for a job, internship or research position in quantum? Post your role below for free and reach
-        students, researchers and engineers across every QuantumX chapter.
+        {gigs.length ? (
+          <>
+            Jobs, internships and research positions across the quantum industry, not only at QuantumX. Search and
+            filter by role, organisation and city. Hiring? Post your role below for free.
+          </>
+        ) : (
+          <>
+            Hiring for a job, internship or research position in quantum? Post your role below for free and reach
+            students, researchers and engineers across every QuantumX chapter.
+          </>
+        )}
       </PageHero>
 
-      <section id="post" aria-labelledby="post-title" className={`${container} scroll-mt-8 pb-20 pt-8`}>
+      {gigs.length > 0 && (
+        <section aria-label="Open roles" className={`${container} py-8`}>
+          <JobBoard gigs={gigs} />
+        </section>
+      )}
+
+      <section id="post" aria-labelledby="post-title" className={`${container} scroll-mt-8 ${gigs.length ? "py-20" : "pb-20 pt-8"}`}>
         <Tag>For companies and labs</Tag>
         <h2 id="post-title" className="mt-6 max-w-3xl text-4xl tracking-tight sm:text-5xl">
           Post a role

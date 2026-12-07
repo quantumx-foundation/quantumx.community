@@ -1,6 +1,11 @@
 import "server-only";
 import { cache } from "react";
+import type { Associate } from "@/content/associates";
+import type { CrewMember } from "@/content/crew";
 import type { EventItem } from "@/content/events";
+import { gigTypes, orgTypes, type Gig } from "@/content/gigs";
+import type { Moment } from "@/content/moments";
+import { areas, resourceTypes, type Resource } from "@/content/resources";
 import type { NewsItem, NewsKind } from "@/content/news";
 import type { Speaker } from "@/content/speakers";
 import type { Chapter, FlagCode } from "@/lib/site";
@@ -101,4 +106,77 @@ export const getChapters = cache(async (): Promise<Chapters> => {
     forming: chapters.filter((c) => c.status === "forming"),
     countries: [...new Set(chapters.map((c) => c.country).filter(Boolean))],
   };
+});
+
+/** A date column arrives as midnight UTC: read it as that calendar day. */
+const dateOnly = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+const oneOf = <T extends string>(list: readonly T[], value: string): T | null => ((list as readonly string[]).includes(value) ? (value as T) : null);
+
+/** Live gigs whose closing day hasn't passed, newest first; undated ones last. */
+export const getGigs = cache(async (): Promise<Gig[]> => {
+  const rows = await db()<{ role: string; company: string; org_type: string; location: string; places: string[]; setup: string; type: string; url: string; posted_on: Date | null; closes_on: Date | null; pay: string; source: "QuantumX" | "Hub" }[]>`
+    select role, company, org_type, location, places, setup, type, url, posted_on, closes_on, pay, source
+    from gigs where status = 'live' and (closes_on is null or closes_on >= (now() at time zone ${tz})::date)
+    order by posted_on desc nulls last, id desc`;
+  return rows.map((g) => ({
+    role: g.role,
+    company: g.company,
+    orgType: oneOf(orgTypes, g.org_type),
+    location: g.location || (g.setup === "Remote" ? "Anywhere" : ""),
+    places: g.places,
+    setup: oneOf(["On-site", "Hybrid", "Remote"] as const, g.setup),
+    type: oneOf(gigTypes, g.type) ?? "Full-time",
+    url: g.url || null,
+    posted: dateOnly(g.posted_on),
+    closes: dateOnly(g.closes_on),
+    pay: g.pay || null,
+    source: g.source,
+  }));
+});
+
+/** Crew shown on /crew: the admin keeps a public copy of the photo only while they qualify. */
+export const getCrew = cache(async (): Promise<CrewMember[]> => {
+  const rows = await db()<{ name: string; crew_role: string; city: string; site_photo_key: string }[]>`
+    select p.name, v.crew_role, p.city, v.site_photo_key
+    from volunteers v join people p on p.id = v.person_id
+    where v.show_on_site and v.status = 'active' and p.public_ok and p.name <> '' and v.site_photo_key like 'public/%'
+    order by v.joined_on nulls last, p.name`;
+  return rows.map((c) => ({ name: c.name, role: c.crew_role || "Event volunteer", city: c.city, image: media(c.site_photo_key)! }));
+});
+
+export const getPartners = cache(async (): Promise<Associate[]> => {
+  const rows = await db()<{ name: string; url: string; logo_key: string; tall: boolean; dark: boolean }[]>`
+    select name, url, logo_key, tall, dark from partners where show_on_site and logo_key like 'public/%' order by sort_order, id`;
+  return rows.map((p) => ({ name: p.name, logo: media(p.logo_key)!, url: p.url || null, tall: p.tall, dark: p.dark }));
+});
+
+export const getMoments = cache(async (): Promise<Moment[]> => {
+  const rows = await db()<{ image_key: string; width: number; height: number; caption: string }[]>`
+    select image_key, width, height, caption from gallery_photos where show_on_site and image_key like 'public/%' order by sort_order, id`;
+  return rows.map((m) => ({ src: media(m.image_key)!, width: m.width, height: m.height, alt: m.caption }));
+});
+
+export const getResources = cache(async (): Promise<Resource[]> => {
+  const rows = await db()<{ title: string; author: string; url: string; area: string; type: string; note: string; level: Resource["level"] }[]>`
+    select title, author, url, area, type, note, level from resources where show_on_site order by sort_order, id`;
+  // A section or type the page doesn't know yet is left out rather than shown in the wrong place.
+  return rows.flatMap((r) => {
+    const area = oneOf(areas, r.area);
+    const type = oneOf(resourceTypes, r.type);
+    return area && type ? [{ title: r.title, by: r.author, url: r.url, area, type, note: r.note, level: r.level }] : [];
+  });
+});
+
+export type SiteSettings = {
+  /** Whether /gigs shows the listings, or only the "Post a role" form. */
+  gigBoard: boolean;
+  /** Headline numbers; "{cities}" and "{countries}" are counted from the listings. */
+  stats: { value: string; label: string }[];
+  hosts: { name: string; note?: string }[];
+};
+
+export const getSettings = cache(async (): Promise<SiteSettings> => {
+  const rows = await db()<{ key: string; value: unknown }[]>`select key, value from site_settings`;
+  const get = <T,>(key: string, fallback: T) => (rows.find((r) => r.key === key)?.value as T | undefined) ?? fallback;
+  return { gigBoard: get<boolean>("gig_board", false) === true, stats: get("stats", []), hosts: get("hosts", []) };
 });

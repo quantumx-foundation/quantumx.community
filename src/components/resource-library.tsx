@@ -2,16 +2,15 @@
 
 import { useState } from "react";
 import { Tag } from "./ui";
-import { areas, resourceTypes, resources, type ResourceType } from "@/content/resources";
-
-/** Only the types that have something in them, so no filter ever comes up empty. */
-const types = resourceTypes.filter((t) => resources.some((r) => r.type === t));
+import { areas, resourceTypes, type Resource, type ResourceType } from "@/content/resources";
 
 function slug(text: string) {
   return text.toLowerCase().replace(/[^a-z]+/g, "-");
 }
 
-export function ResourceLibrary() {
+export function ResourceLibrary({ resources }: { resources: Resource[] }) {
+  /** Only the types that have something in them, so no filter ever comes up empty. */
+  const types = resourceTypes.filter((t) => resources.some((r) => r.type === t));
   const [type, setType] = useState<ResourceType | "All">("All");
   const shown = type === "All" ? resources : resources.filter((r) => r.type === type);
 
