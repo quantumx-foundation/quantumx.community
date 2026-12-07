@@ -136,12 +136,18 @@ export const getGigs = cache(async (): Promise<Gig[]> => {
 
 /** Crew shown on /crew: the admin keeps a public copy of the photo only while they qualify. */
 export const getCrew = cache(async (): Promise<CrewMember[]> => {
-  const rows = await db()<{ name: string; crew_role: string; city: string; site_photo_key: string }[]>`
+  const rows = await db()<{ name: string; crew_role: string; city: string; site_photo_key: string | null }[]>`
     select p.name, v.crew_role, p.city, v.site_photo_key
     from volunteers v join people p on p.id = v.person_id
-    where v.show_on_site and v.status = 'active' and p.public_ok and p.name <> '' and v.site_photo_key like 'public/%'
-    order by v.joined_on nulls last, p.name`;
-  return rows.map((c) => ({ name: c.name, role: c.crew_role || "Event volunteer", city: c.city, image: media(c.site_photo_key)! }));
+    where v.show_on_site and v.status = 'active' and p.public_ok and p.name <> ''
+    order by (v.site_photo_key is null), v.joined_on nulls last, p.name`;
+  // Faces first; anyone without a photo yet shows their initials.
+  return rows.map((c) => ({
+    name: c.name,
+    role: c.crew_role || "Event volunteer",
+    city: c.city,
+    image: c.site_photo_key?.startsWith("public/") ? media(c.site_photo_key)! : null,
+  }));
 });
 
 export const getPartners = cache(async (): Promise<Associate[]> => {
