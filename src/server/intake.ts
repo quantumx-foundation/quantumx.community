@@ -154,22 +154,27 @@ export async function saveSubmission(input: {
 
 /**
  * Today's sends (UTC), counted from the submissions saved before this one:
- * every alerting form that passed the bot check sent one alert, and each one
- * with a person sent an acknowledgement from its pool. Close enough to hold
- * the daily caps, and nothing else to keep in step.
+ * every alerting form that passed the bot check sent one alert, and acked_at
+ * marks the ones whose acknowledgement went out.
  */
 export async function mailLimits(form: string, submissionId: number): Promise<Limits> {
   const pool = poolOf(form);
   const [row] = await db()<{ alerts: number; pool: number; seen: boolean }[]>`
     with today as (
-      select id, form, person_id from submissions
+      select id, form, person_id, acked_at from submissions
       where turnstile and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc' and id < ${submissionId}
     ), me as (select person_id from submissions where id = ${submissionId})
     select
       (select count(*)::int from today where form = any(${alertingForms()})) as alerts,
-      (select count(*)::int from today where form = any(${formsIn(pool)}) and person_id is not null) as pool,
-      exists (select 1 from today, me where today.form = any(${formsIn(pool)}) and today.person_id = me.person_id) as seen`;
+      (select count(*)::int from today where form = any(${formsIn(pool)}) and acked_at is not null) as pool,
+      exists (select 1 from today, me where today.form = any(${formsIn(pool)}) and today.acked_at is not null
+                                          and today.person_id = me.person_id) as seen`;
   const day = { alerts: row.alerts, acks: 0, invites: 0 };
   day[pool] = row.pool;
   return { day, seen: row.seen };
+}
+
+/** Notes that the sender's acknowledgement went out. */
+export async function markAcked(submissionId: number) {
+  await db()`update submissions set acked_at = now() where id = ${submissionId}`;
 }

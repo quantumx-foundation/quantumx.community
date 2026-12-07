@@ -1,5 +1,5 @@
 import { notify, passesTurnstile } from "../../../../netlify/lib/notify";
-import { cleanFields, dbConfigured, FIELDS, FILES, ipHash, mailLimits, photoAttachment, readPhoto, recentFrom, saveSubmission } from "@/server/intake";
+import { cleanFields, dbConfigured, FIELDS, FILES, ipHash, mailLimits, markAcked, photoAttachment, readPhoto, recentFrom, saveSubmission } from "@/server/intake";
 
 /** Most submissions one network can send in an hour. Real people send one or two. */
 const PER_HOUR = 10;
@@ -76,7 +76,8 @@ export async function POST(request: Request) {
         console.error("Could not count today's emails; sending the alert only:", error);
         return null;
       });
-      await notify(form, data, photo ? photoAttachment(photo) : undefined, limits);
+      const { acked } = await notify(form, data, photo ? photoAttachment(photo) : undefined, limits);
+      if (acked) await markAcked(id);
     } catch (error) {
       console.error("notify failed:", error);
     }

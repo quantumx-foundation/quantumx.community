@@ -91,7 +91,7 @@ export type Day = { alerts: number } & Record<Pool, number>;
 export type Limits = {
   /** Sends counted today before this submission. */
   day: Day;
-  /** Whether this address already had a mail from this pool today. */
+  /** Whether this address already had a mail from this pool today (sent, not just asked for). */
   seen: boolean;
 };
 
@@ -145,8 +145,9 @@ export function imageExtension(bytes: Buffer) {
 }
 
 /**
- * Posts one email through Resend. Never throws: a failed acknowledgement must
- * not take the alert down with it, and the submission is already saved either way.
+ * Posts one email through Resend and says whether it was accepted. Never
+ * throws: a failed acknowledgement must not take the alert down with it, and
+ * the submission is already saved either way.
  */
 async function send(key: string, mail: Letter & { to: string; replyTo?: string; label: string }) {
   try {
@@ -169,8 +170,10 @@ async function send(key: string, mail: Letter & { to: string; replyTo?: string; 
       const quota = response.status === 429 || response.status === 403 ? " RESEND QUOTA OR KEY PROBLEM:" : "";
       console.error(`Resend rejected the ${mail.label}:${quota}`, response.status, await response.text());
     }
+    return response.ok;
   } catch (error) {
     console.error(`Could not send the ${mail.label}:`, error);
+    return false;
   }
 }
 
@@ -184,18 +187,18 @@ async function send(key: string, mail: Letter & { to: string; replyTo?: string; 
  */
 export async function notify(name: string, data: Submission, photo?: Attachment, limits: Limits | null = null) {
   // Kept only: no alert, no email to the sender.
-  if (storeOnly.has(name)) return;
+  if (storeOnly.has(name)) return { acked: false };
   const form = forms[name];
   if (!form) {
     // Names only, never values: these logs are not the place for applicants' details.
     console.warn("No alert is configured for form:", name || "(unknown)", "fields:", Object.keys(data).join(", "));
-    return;
+    return { acked: false };
   }
 
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.warn("RESEND_API_KEY is not set; skipping the alert email.");
-    return;
+    return { acked: false };
   }
 
   const inbox = process.env.APPLICATIONS_TO ?? "events@quantumx.community";
@@ -227,5 +230,7 @@ export async function notify(name: string, data: Submission, photo?: Attachment,
     mails.push({ ...form.ack(), to: sender, replyTo: inbox, label });
   }
 
-  await Promise.all(mails.map((mail) => send(key, mail)));
+  const sent = await Promise.all(mails.map((mail) => send(key, mail)));
+  // The caller records this, so the daily caps count acknowledgements that went out.
+  return { acked: mails.some((mail, i) => mail.to === sender && mail.label !== "alert" && sent[i]) };
 }
