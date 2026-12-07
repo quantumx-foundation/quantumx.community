@@ -13,7 +13,7 @@ import {
   renderEmail,
   renderLink,
   renderText,
-} from "./email.js";
+} from "./email";
 
 export function volunteerName(data: Submission) {
   return reader(data)("name") || "Someone";

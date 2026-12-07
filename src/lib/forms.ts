@@ -1,8 +1,11 @@
 import { gigTypes, orgTypes } from "@/content/gigs";
 import { chapters, formingCities, listCities } from "./site";
 
-/** Static file that exists purely so Netlify can detect the forms at build time. */
-export const FORM_ACTION = "/__forms.html";
+/**
+ * Where every form posts: src/app/api/forms/route.ts, which saves to the shared
+ * Neon database (the admin portal's inbox) and sends the emails.
+ */
+export const FORM_ACTION = "/api/forms";
 
 export type Field = {
   name: string;

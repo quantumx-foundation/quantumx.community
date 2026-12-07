@@ -127,6 +127,8 @@ function Consent({ field }: { field: Field }) {
 
 export function ApplyForm({ form }: { form: FormSpec }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "too-big" | "not-image">("idle");
+  // The server's own reason when it gives one ("Too many forms from your network...").
+  const [reason, setReason] = useState("");
   // Bumped after a failed send, so the Turnstile widget remounts with a fresh token.
   const [attempt, setAttempt] = useState(0);
 
@@ -170,7 +172,11 @@ export function ApplyForm({ form }: { form: FormSpec }) {
         headers: files.length ? undefined : { "Content-Type": "application/x-www-form-urlencoded" },
         body,
       });
-      if (!response.ok) throw new Error(String(response.status));
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        setReason(body?.error ?? "");
+        throw new Error(String(response.status));
+      }
       // They just gave us their email, so the Discord button needn't ask again.
       if (data.get("email")) unlockDiscord();
       setStatus("sent");
@@ -295,7 +301,7 @@ export function ApplyForm({ form }: { form: FormSpec }) {
         {status === "too-big" && "That photo is too large to send. Please pick one under 7 MB."}
         {status === "error" && (
           <>
-            That didn&apos;t send. Please try again, or email us at{" "}
+            {reason || "That didn't send. Please try again."} You can also email us at{" "}
             <a href={`mailto:${EVENTS_EMAIL}`} className="underline decoration-dotted underline-offset-4">
               {EVENTS_EMAIL}
             </a>

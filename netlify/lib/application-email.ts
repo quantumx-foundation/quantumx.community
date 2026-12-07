@@ -13,7 +13,7 @@ import {
   renderEmail,
   renderLink,
   renderText,
-} from "./email.js";
+} from "./email";
 
 export type Application = Submission;
 

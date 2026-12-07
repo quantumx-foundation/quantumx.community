@@ -10,7 +10,7 @@
  * anyone send their own words to any inbox from our domain.
  */
 
-import { renderNote } from "./email.js";
+import { renderNote } from "./email";
 
 /** Kept in step with DISCORD_URL in src/lib/site.ts, tagged the way inviteFor() tags the site's links. */
 const DISCORD_URL = "https://discord.gg/xC6h4ZfzEP?utm_source=quantumx.community&utm_medium=email";

@@ -12,7 +12,7 @@ import {
   renderEmail,
   renderLink,
   renderText,
-} from "./email.js";
+} from "./email";
 
 export function gigRole(data: Submission) {
   return reader(data)("role") || "a role";

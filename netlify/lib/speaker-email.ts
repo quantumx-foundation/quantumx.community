@@ -11,7 +11,7 @@ import {
   renderEmail,
   renderLink,
   renderText,
-} from "./email.js";
+} from "./email";
 
 export function speakerName(data: Submission) {
   return reader(data)("name") || "Someone";

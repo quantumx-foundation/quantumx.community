@@ -13,7 +13,7 @@ import {
   renderEmail,
   renderLink,
   renderText,
-} from "./email.js";
+} from "./email";
 
 /** Kept in step with LEAD_DAYS in src/lib/forms.ts. */
 const LEAD_DAYS = 45;
