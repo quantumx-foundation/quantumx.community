@@ -73,8 +73,6 @@ function GateForm({
       name="discord"
       method="post"
       action={FORM_ACTION}
-      data-netlify="true"
-      netlify-honeypot="bot-field"
       onSubmit={onSubmit}
       className="w-full max-w-md"
     >

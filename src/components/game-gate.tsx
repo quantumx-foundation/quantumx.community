@@ -222,8 +222,6 @@ export function GameGate({ children }: { children: React.ReactNode }) {
           name="player"
           method="post"
           action={FORM_ACTION}
-          data-netlify="true"
-          netlify-honeypot="bot-field"
           onSubmit={onSubmit}
           className="gate-form mt-[8cqw] w-full max-w-[420px]"
         >

@@ -203,8 +203,6 @@ export function ApplyForm({ form }: { form: FormSpec }) {
       name={form.name}
       method="post"
       action={FORM_ACTION}
-      data-netlify="true"
-      netlify-honeypot="bot-field"
       onSubmit={onSubmit}
       className="border border-line bg-panel p-6 sm:p-10"
     >
