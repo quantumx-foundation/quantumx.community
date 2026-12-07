@@ -90,7 +90,15 @@ export default async function ChaptersPage() {
 
   return (
     <>
-      <PageHero eyebrow={`${live.length} live · ${forming.length} forming`} title="One community, many cities and campuses">
+      <PageHero
+        eyebrow={`${live.length} live · ${forming.length} forming`}
+        title="One community, many cities and campuses"
+        actions={
+          <Button href="/chapters/apply" filled>
+            Apply to start a chapter
+          </Button>
+        }
+      >
         Every QuantumX chapter is a city or a campus, run by people who live there. We&apos;re live in{" "}
         {listNames(live)}, and chapters are forming in {listSome(forming)}.
       </PageHero>
@@ -145,7 +153,9 @@ export default async function ChaptersPage() {
           ))}
         </ol>
         <div className="mt-16 flex flex-wrap gap-4">
-          <Button href="/chapters/apply">Apply to start a chapter</Button>
+          <Button href="/chapters/apply" filled>
+            Apply to start a chapter
+          </Button>
           <DiscordGate label="Say hello on Discord" source="chapters" />
         </div>
       </section>

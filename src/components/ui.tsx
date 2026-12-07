@@ -82,16 +82,20 @@ export function PageHero({
   eyebrow,
   title,
   children,
+  actions,
 }: {
   eyebrow: string;
   title: string;
   children?: React.ReactNode;
+  /** Buttons under the intro, for a page whose main ask belongs up top. */
+  actions?: React.ReactNode;
 }) {
   return (
     <section className={`${container} pb-16 pt-16 sm:pt-24`}>
       <Tag>{eyebrow}</Tag>
       <h1 className="mt-6 max-w-4xl text-5xl leading-[1.05] tracking-tight md:text-6xl lg:text-7xl">{title}</h1>
       {children && <div className="mt-8 max-w-2xl text-xl leading-snug text-muted">{children}</div>}
+      {actions && <div className="mt-10 flex flex-wrap gap-4">{actions}</div>}
     </section>
   );
 }
