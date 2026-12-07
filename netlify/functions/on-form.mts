@@ -155,6 +155,22 @@ function readSubmission(event: FormSubmittedEvent) {
 const MAX_PHOTO = 8 * 1024 * 1024;
 
 /**
+ * The image type from a file's first bytes, so a photo is judged by what it
+ * is rather than by the content type the storage happens to serve it with.
+ */
+function imageExtension(bytes: Buffer) {
+  const ascii = (start: number, end: number) => bytes.subarray(start, end).toString("latin1");
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
+  if (ascii(1, 4) === "PNG") return "png";
+  if (ascii(0, 4) === "GIF8") return "gif";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "webp";
+  if (ascii(4, 8) === "ftyp" && /^(heic|heix|hevc|mif1|msf1|avif)$/.test(ascii(8, 12))) {
+    return ascii(8, 12) === "avif" ? "avif" : "heic";
+  }
+  return undefined;
+}
+
+/**
  * Downloads a photo Netlify stored with the submission, ready to attach to
  * the alert. Netlify hands a file field over as an object with a url; a plain
  * string there was typed by hand, not uploaded, so it is never fetched.
@@ -162,13 +178,12 @@ const MAX_PHOTO = 8 * 1024 * 1024;
  */
 async function readPhoto(value: unknown): Promise<Attachment | undefined> {
   if (!value || typeof value !== "object") return undefined;
-  const { url, filename } = value as { url?: unknown; filename?: unknown };
+  const { url } = value as { url?: unknown };
   if (typeof url !== "string" || !url.startsWith("https://")) return undefined;
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-    const type = response.headers.get("content-type") ?? "";
-    if (!response.ok || !type.startsWith("image/")) {
-      console.warn("Could not fetch the uploaded photo:", response.status, type);
+    if (!response.ok) {
+      console.warn("Could not fetch the uploaded photo:", response.status);
       return undefined;
     }
     const bytes = Buffer.from(await response.arrayBuffer());
@@ -176,8 +191,12 @@ async function readPhoto(value: unknown): Promise<Attachment | undefined> {
       console.warn("Uploaded photo is too large to attach:", bytes.length);
       return undefined;
     }
-    const name = typeof filename === "string" && /^[\w .-]{1,100}$/.test(filename) ? filename : "photo.jpg";
-    return { filename: name, content: bytes.toString("base64") };
+    const extension = imageExtension(bytes);
+    if (!extension) {
+      console.warn("The uploaded file is not an image we recognise; not attaching it.");
+      return undefined;
+    }
+    return { filename: `photo.${extension}`, content: bytes.toString("base64") };
   } catch (error) {
     console.error("Could not fetch the uploaded photo:", error);
     return undefined;

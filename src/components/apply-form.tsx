@@ -56,7 +56,12 @@ async function shrinkPhoto(file: File): Promise<File> {
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    // JPEG has no transparency: without a backdrop, a transparent PNG turns black.
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
     if (!blob) return file;
@@ -101,7 +106,7 @@ function Consent({ field }: { field: Field }) {
 }
 
 export function ApplyForm({ form }: { form: FormSpec }) {
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "too-big">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "too-big" | "not-image">("idle");
   // Bumped after a failed send, so the Turnstile widget remounts with a fresh token.
   const [attempt, setAttempt] = useState(0);
 
@@ -120,6 +125,12 @@ export function ApplyForm({ form }: { form: FormSpec }) {
           if (!(file instanceof File) || !file.size) {
             data.delete(field.name);
             continue;
+          }
+          // accept="image/*" only filters the picker; "All files" still lets anything through.
+          // HEIC can arrive with no type at all, so the extension counts too.
+          if (!file.type.startsWith("image/") && !/\.(heic|heif)$/i.test(file.name)) {
+            setStatus("not-image");
+            return;
           }
           const photo = await shrinkPhoto(file);
           size += photo.size;
@@ -235,6 +246,7 @@ export function ApplyForm({ form }: { form: FormSpec }) {
       </div>
 
       <p aria-live="polite" className="mt-6 text-sm text-purple">
+        {status === "not-image" && "That file isn't a photo. Please pick a JPG, PNG, HEIC or WebP image."}
         {status === "too-big" && "That photo is too large to send. Please pick one under 7 MB."}
         {status === "error" && (
           <>
