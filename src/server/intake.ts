@@ -71,22 +71,26 @@ export async function readPhoto(value: FormDataEntryValue | null): Promise<Photo
 
 export const photoAttachment = (photo: Photo): Attachment => ({ filename: `photo.${photo.ext}`, content: Buffer.from(photo.bytes).toString("base64") });
 
-/** Puts a photo in the private R2 bucket the admin portal reads from. */
+/**
+ * Puts a photo in the private Neon Object Storage bucket the admin portal
+ * reads from (S3 API, path-style). Same AWS_* variables as the admin.
+ */
 async function storePhoto(photo: Photo) {
-  const { R2_ACCOUNT_ID: account, R2_ACCESS_KEY_ID: id, R2_SECRET_ACCESS_KEY: secret, R2_BUCKET: bucket } = process.env;
-  if (!account || !id || !secret || !bucket) {
-    console.warn("R2 is not configured; the photo goes by email only.");
+  const { AWS_ENDPOINT_URL_S3: endpoint, AWS_ACCESS_KEY_ID: id, AWS_SECRET_ACCESS_KEY: secret, AWS_REGION: region } = process.env;
+  const bucket = process.env.STORAGE_BUCKET || "uploads";
+  if (!endpoint || !id || !secret) {
+    console.warn("Storage is not configured; the photo goes by email only.");
     return null;
   }
   const key = `submissions/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.${photo.ext}`;
-  const aws = new AwsClient({ accessKeyId: id, secretAccessKey: secret, service: "s3", region: "auto" });
-  const response = await aws.fetch(`https://${account}.r2.cloudflarestorage.com/${bucket}/${key}`, {
+  const aws = new AwsClient({ accessKeyId: id, secretAccessKey: secret, service: "s3", region: region || "auto" });
+  const response = await aws.fetch(`${endpoint.replace(/\/$/, "")}/${bucket}/${key}`, {
     method: "PUT",
     body: photo.bytes as BodyInit,
     headers: { "Content-Type": photo.type },
   });
   if (!response.ok) {
-    console.error("R2 refused the photo:", response.status);
+    console.error("Storage refused the photo:", response.status);
     return null;
   }
   return key;
