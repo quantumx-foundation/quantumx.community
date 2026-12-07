@@ -53,8 +53,8 @@ const inputClass =
 type Status = "idle" | "sending" | "error";
 
 /**
- * Name and email, posted to the "discord" Netlify form, which emails them the
- * invite (netlify/functions/on-form.mts). Lives on /join.
+ * Name and email, posted to /api/forms as the "discord" form, which emails them
+ * the invite. Lives on /join.
  */
 function GateForm({
   source,
@@ -133,7 +133,7 @@ function GateForm({
 /**
  * "Get access to the community", behind a name and email. Everywhere but /join it is a
  * link to /join?from=<source>, which asks for both; once they're sent to the
- * "discord" Netlify form, every gate becomes the invite button itself.
+ * "discord" form, every gate becomes the invite button itself.
  * `ask` is /join's mode: the form on the page.
  * `source` tags the invite and the submission with where the visitor came from.
  */

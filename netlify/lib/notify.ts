@@ -13,7 +13,7 @@ type Letter = { subject: string; html: string; text: string; attachments?: Attac
 export type Pool = "acks" | "invites";
 
 /**
- * One entry per form declared in public/__forms.html. `alert` goes to the team,
+ * One entry per form the site posts to /api/forms. `alert` goes to the team,
  * `ack` to the sender, counted against `pool` (acks unless it says otherwise).
  */
 const forms: Record<
@@ -69,7 +69,7 @@ const forms: Record<
   },
 };
 
-/** Forms declared in public/__forms.html whose submissions are only stored. "player" is the /game email gate. */
+/** Forms whose submissions are only stored. "player" is the /game email gate. */
 export const storeOnly = new Set(["player"]);
 
 /**

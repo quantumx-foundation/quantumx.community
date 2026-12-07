@@ -25,7 +25,7 @@ export type Field = {
 };
 
 export type FormSpec = {
-  /** Netlify form name. Must match a declaration in public/__forms.html. */
+  /** Form name, as /api/forms knows it. */
   name: string;
   fields: Field[];
   submit: string;

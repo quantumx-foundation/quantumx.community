@@ -9,7 +9,6 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@netlify/blobs": "^11.1.4",
     "aws4fetch": "^1.0.20",
     "next": "16.5.1",
     "postgres": "^4.2.0",
@@ -17,7 +16,6 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
-    "@netlify/functions": "^6.0.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

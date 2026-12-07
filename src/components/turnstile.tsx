@@ -37,7 +37,7 @@ function loadTurnstile() {
 
 /**
  * Cloudflare's bot check. Drop it inside a form: it adds a hidden
- * cf-turnstile-response field that netlify/functions/on-form.mts verifies
+ * cf-turnstile-response field that /api/forms verifies
  * before sending any email. Invisible unless Cloudflare wants a click.
  * Renders nothing until NEXT_PUBLIC_TURNSTILE_SITE_KEY is set.
  *

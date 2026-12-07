@@ -99,8 +99,8 @@ type Status = "idle" | "sending" | "collapsing" | "error";
 /**
  * The attract screen in front of Qubit Blaster: an email, then the game. It
  * sits where the canvas will, at the canvas's size, so nothing jumps when the
- * game takes over. The address goes to the "player" Netlify form and is only
- * stored (netlify/functions/on-form.mts sends nothing). Anyone who already
+ * game takes over. The address goes to the "player" form and is only
+ * stored (/api/forms sends nothing for it). Anyone who already
  * gave us an email on another form goes straight to the game.
  *
  * Sending it "measures" the screen: every superposed qubit collapses to |1⟩,
