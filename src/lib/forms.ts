@@ -112,7 +112,12 @@ export const chapterForm: FormSpec = {
       type: "file",
       required: true,
       accept: "image/*",
-      hint: "A clear, recent photo of your face. It's for the team; if you lead a chapter, we'll ask before showing it anywhere.",
+      hint: "A clear, recent photo of your face, so the team knows who they're talking to.",
+    },
+    {
+      name: "photo",
+      label: "If I lead a chapter, QuantumX can show my name, photo and role on this site.",
+      type: "checkbox",
     },
     { ...conduct, label: "I have read the %s and will run my chapter by it." },
   ],

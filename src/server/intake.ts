@@ -146,7 +146,7 @@ export async function saveSubmission(input: {
       // site_person() (admin migration 0007) adds them, or only fills a blank name.
       const [person] = await tx<{ id: number }[]>`
         select site_person(${email}, ${profile.name}, ${profile.phone}, ${profile.city}, ${profile.country}, ${profile.background},
-                           ${profile.links}, ${photoKey}, ${form === "volunteer" && data.photo === "yes"}) as id`;
+                           ${profile.links}, ${photoKey}, ${(form === "volunteer" || form === "chapter-application") && data.photo === "yes"}) as id`;
       personId = Number(person.id);
       // Applying puts them in the pipeline straight away, before anyone reviews.
       // Someone already there keeps their record as it is; accepting updates it.
