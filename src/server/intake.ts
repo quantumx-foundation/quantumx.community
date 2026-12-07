@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { chapterForm, eventForm, gigForm, speakerForm, volunteerForm, type FormSpec } from "@/lib/forms";
-import { imageExtension, MAX_PHOTO, type Attachment } from "../../netlify/lib/notify";
+import { alertingForms, formsIn, imageExtension, MAX_PHOTO, poolOf, type Attachment, type Limits } from "../../netlify/lib/notify";
 import { db, dbConfigured } from "./db";
 import { storageFetch } from "./storage";
 
@@ -150,4 +150,26 @@ export async function saveSubmission(input: {
       returning id`;
     return Number(row.id);
   });
+}
+
+/**
+ * Today's sends (UTC), counted from the submissions saved before this one:
+ * every alerting form that passed the bot check sent one alert, and each one
+ * with a person sent an acknowledgement from its pool. Close enough to hold
+ * the daily caps, and nothing else to keep in step.
+ */
+export async function mailLimits(form: string, submissionId: number): Promise<Limits> {
+  const pool = poolOf(form);
+  const [row] = await db()<{ alerts: number; pool: number; seen: boolean }[]>`
+    with today as (
+      select id, form, person_id from submissions
+      where turnstile and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc' and id < ${submissionId}
+    ), me as (select person_id from submissions where id = ${submissionId})
+    select
+      (select count(*)::int from today where form = any(${alertingForms()})) as alerts,
+      (select count(*)::int from today where form = any(${formsIn(pool)}) and person_id is not null) as pool,
+      exists (select 1 from today, me where today.form = any(${formsIn(pool)}) and today.person_id = me.person_id) as seen`;
+  const day = { alerts: row.alerts, acks: 0, invites: 0 };
+  day[pool] = row.pool;
+  return { day, seen: row.seen };
 }

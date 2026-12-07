@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-import { getStore } from "@netlify/blobs";
 import { chapterAck, discordInvite, eventAck, gigAck, speakerAck, volunteerAck } from "./ack-email";
 import { applicantName, applicationPlace, renderApplicationEmail, renderApplicationText } from "./application-email";
 import { eventPlace, eventTitle, renderEventEmail, renderEventText } from "./event-email";
@@ -12,7 +10,7 @@ export type Attachment = { filename: string; content: string };
 
 type Letter = { subject: string; html: string; text: string; attachments?: Attachment[] };
 
-type Pool = "acks" | "invites";
+export type Pool = "acks" | "invites";
 
 /**
  * One entry per form declared in public/__forms.html. `alert` goes to the team,
@@ -83,24 +81,26 @@ export const storeOnly = new Set(["player"]);
 const ALERTS_PER_DAY = 40;
 const CAPS: Record<Pool, number> = { acks: 25, invites: 30 };
 
-type Day = { alerts: number } & Record<Pool, number>;
+export type Day = { alerts: number } & Record<Pool, number>;
 
-/** Counters and per-address marks, so limits hold across invocations. */
-function limits() {
-  return getStore({ name: "form-limits", consistency: "strong" });
-}
+/**
+ * What the caller knows about today's sends, from wherever it keeps them (the
+ * site counts today's submissions in the database). Without limits, only the
+ * team alert goes out: the acknowledgement is what a spam run is after.
+ */
+export type Limits = {
+  /** Sends counted today before this submission. */
+  day: Day;
+  /** Whether this address already had a mail from this pool today. */
+  seen: boolean;
+};
 
-/** The day's counters, keyed by UTC date. */
-async function readDay(today: string): Promise<Day> {
-  const day = (await limits().get(`day/${today}`, { type: "json" })) as Day | null;
-  return { alerts: day?.alerts ?? 0, acks: day?.acks ?? 0, invites: day?.invites ?? 0 };
-}
+/** The pool a form's acknowledgement counts against. */
+export const poolOf = (name: string): Pool => forms[name]?.pool ?? "acks";
 
-/** One mark per address per pool per day, stored as a hash so the store holds no email addresses. */
-function addressKey(pool: Pool, address: string) {
-  const prefix = pool === "acks" ? "ack" : "invite";
-  return `${prefix}/${createHash("sha256").update(address.toLowerCase()).digest("hex")}`;
-}
+/** Forms whose acknowledgement counts against a pool, and forms that alert the team. */
+export const formsIn = (pool: Pool) => Object.keys(forms).filter((name) => poolOf(name) === pool && !storeOnly.has(name));
+export const alertingForms = () => Object.keys(forms).filter((name) => forms[name].alert && !storeOnly.has(name));
 
 /**
  * Checks the Cloudflare Turnstile token the form sent. Passes when no secret
@@ -153,6 +153,7 @@ async function send(key: string, mail: Letter & { to: string; replyTo?: string; 
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({
         from: process.env.RESEND_FROM ?? "QuantumX Community <onboarding@resend.dev>",
         to: [mail.to],
@@ -181,7 +182,7 @@ async function send(key: string, mail: Letter & { to: string; replyTo?: string; 
  *
  * Env vars: RESEND_API_KEY (required), RESEND_FROM and APPLICATIONS_TO (optional).
  */
-export async function notify(name: string, data: Submission, photo?: Attachment) {
+export async function notify(name: string, data: Submission, photo?: Attachment, limits: Limits | null = null) {
   // Kept only: no alert, no email to the sender.
   if (storeOnly.has(name)) return;
   const form = forms[name];
@@ -199,16 +200,7 @@ export async function notify(name: string, data: Submission, photo?: Attachment)
 
   const inbox = process.env.APPLICATIONS_TO ?? "events@quantumx.community";
   const sender = emailAddress(data.email);
-  const today = new Date().toISOString().slice(0, 10);
-
-  // If the store cannot be read, still send the alert (the team must hear about
-  // real submissions) but not the acknowledgement, which is what spam is after.
-  let day: Day | null = null;
-  try {
-    day = await readDay(today);
-  } catch (error) {
-    console.error("Could not read the form limits; sending the alert only:", error);
-  }
+  const day = limits?.day ?? null;
 
   const mails: (Letter & { to: string; replyTo?: string; label: string })[] = [];
   if (!form.alert) {
@@ -216,45 +208,23 @@ export async function notify(name: string, data: Submission, photo?: Attachment)
   } else if (!day || day.alerts < ALERTS_PER_DAY) {
     mails.push({ ...form.alert(data, photo), to: inbox, replyTo: sender, label: "alert" });
   } else {
-    console.error(`DAILY ALERT CAP REACHED (${ALERTS_PER_DAY}): ${name} submission kept in Netlify, not emailed.`);
+    console.error(`DAILY ALERT CAP REACHED (${ALERTS_PER_DAY}): ${name} submission saved, not emailed.`);
   }
 
   const pool = form.pool ?? "acks";
   const label = pool === "acks" ? "acknowledgement" : "invite";
   if (!sender) {
     console.warn(`No usable email on the submission; skipping the ${label}.`);
-  } else if (day && day[pool] >= CAPS[pool]) {
+  } else if (!limits) {
+    console.warn(`No send limits to check; skipping the ${label}.`);
+  } else if (limits.day[pool] >= CAPS[pool]) {
     console.warn(`Daily ${label} cap reached (${CAPS[pool]}); skipping it.`);
-  } else if (day) {
-    try {
-      const store = limits();
-      const mark = addressKey(pool, sender);
-      if ((await store.get(mark, { type: "text" })) === today) {
-        console.warn(`This address already had an ${label} today; skipping it.`);
-      } else {
-        await store.set(mark, today);
-        // Replies to the acknowledgement should reach the team, not bounce back
-        // to the sender's own address.
-        mails.push({ ...form.ack(), to: sender, replyTo: inbox, label });
-      }
-    } catch (error) {
-      console.error("Could not check the address limit; skipping the acknowledgement:", error);
-    }
-  }
-
-  if (day) {
-    const count = (label: string) => mails.filter((mail) => mail.label === label).length;
-    const next: Day = {
-      alerts: day.alerts + count("alert"),
-      acks: day.acks + count("acknowledgement"),
-      invites: day.invites + count("invite"),
-    };
-    // Read then write is not atomic, so two submissions in the same instant can
-    // both count from the same number. The caps are well under Resend's limit,
-    // so a count that runs slightly low is harmless.
-    await limits()
-      .setJSON(`day/${today}`, next)
-      .catch((error) => console.error("Could not update the form limits:", error));
+  } else if (limits.seen) {
+    console.warn(`This address already had an ${label} today; skipping it.`);
+  } else {
+    // Replies to the acknowledgement should reach the team, not bounce back
+    // to the sender's own address.
+    mails.push({ ...form.ack(), to: sender, replyTo: inbox, label });
   }
 
   await Promise.all(mails.map((mail) => send(key, mail)));

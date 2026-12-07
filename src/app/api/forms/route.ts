@@ -1,6 +1,5 @@
-import { after } from "next/server";
 import { notify, passesTurnstile } from "../../../../netlify/lib/notify";
-import { cleanFields, dbConfigured, FIELDS, FILES, ipHash, photoAttachment, readPhoto, recentFrom, saveSubmission } from "@/server/intake";
+import { cleanFields, dbConfigured, FIELDS, FILES, ipHash, mailLimits, photoAttachment, readPhoto, recentFrom, saveSubmission } from "@/server/intake";
 
 /** Most submissions one network can send in an hour. Real people send one or two. */
 const PER_HOUR = 10;
@@ -8,7 +7,7 @@ const PER_HOUR = 10;
 /**
  * Every form on the site posts here. It saves the submission to the shared
  * database (the admin portal's inbox), stores any photo in the storage bucket, then sends the
- * team alert and the sender's acknowledgement after responding.
+ * team alert and the sender's acknowledgement.
  *
  * Fetch callers get JSON. A plain HTML form post (JavaScript off) is sent
  * back to the page it came from with ?sent=1 or ?error=1.
@@ -60,16 +59,28 @@ export async function POST(request: Request) {
 
   const turnstile = await passesTurnstile(String(raw.get("cf-turnstile-response") ?? "") || undefined);
 
+  let id: number;
   try {
-    await saveSubmission({ form, data, photo, ipHash: hash, userAgent: request.headers.get("user-agent") ?? "", turnstile });
+    id = await saveSubmission({ form, data, photo, ipHash: hash, userAgent: request.headers.get("user-agent") ?? "", turnstile });
   } catch (error) {
     console.error(`Could not save a ${form} submission:`, error);
     return back(false, 500, "That didn't save. Please try again, or email us.");
   }
 
-  // Emails go after the response, so a slow Resend never holds up the form.
-  if (turnstile) after(() => notify(form, data, photo ? photoAttachment(photo) : undefined).catch((error) => console.error("notify failed:", error)));
-  else console.warn(`Turnstile check failed on a ${form} submission; saved as spam, no email sent.`);
+  // Emails go before the response: work left for after it can be cut off
+  // when the function freezes. Each send gives up after 10 seconds, and a
+  // failure here never fails the form, which is already saved.
+  if (turnstile) {
+    try {
+      const limits = await mailLimits(form, id).catch((error) => {
+        console.error("Could not count today's emails; sending the alert only:", error);
+        return null;
+      });
+      await notify(form, data, photo ? photoAttachment(photo) : undefined, limits);
+    } catch (error) {
+      console.error("notify failed:", error);
+    }
+  } else console.warn(`Turnstile check failed on a ${form} submission; saved as spam, no email sent.`);
 
   return back(true, 200);
 }
