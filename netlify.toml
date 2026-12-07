@@ -18,7 +18,11 @@
 # DATABASE_URL (Neon pooled string) and, for photos, the Neon storage keys
 # STORAGE_ENDPOINT, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY,
 # STORAGE_REGION and STORAGE_BUCKET (Functions; Netlify reserves AWS_*).
-# The schema lives in the admin-quantumx-community repo.
+# The schema lives in the admin-quantumx-community repo. DATABASE_URL should
+# use the site_rw role (admin migration 0007), not the owner, and that
+# migration must be applied before this site deploys: intake calls its
+# site_person() function. Set IP_HASH_SECRET (Functions; any long random
+# string) so the IP hashes kept for the flood limit can't be reversed.
 
 # Static files only: the CDN serves them without asking Next. Pages get the
 # same headers from next.config.ts; keep the two in step.

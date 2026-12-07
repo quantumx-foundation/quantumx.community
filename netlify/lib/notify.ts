@@ -104,7 +104,9 @@ export const alertingForms = () => Object.keys(forms).filter((name) => forms[nam
 
 /**
  * Checks the Cloudflare Turnstile token the form sent. Passes when no secret
- * is configured, so the forms keep working before Turnstile is set up.
+ * is configured, so the forms work locally. Fails when Cloudflare can't be
+ * asked: the submission is still saved (as spam, with no email sent), so a
+ * real application during an outage waits in the inbox instead of being lost.
  */
 export async function passesTurnstile(token: string | undefined) {
   const secret = process.env.TURNSTILE_SECRET_KEY;
@@ -113,15 +115,15 @@ export async function passesTurnstile(token: string | undefined) {
   try {
     const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
+      signal: AbortSignal.timeout(10_000),
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ secret, response: token }).toString(),
     });
     const result = (await response.json()) as { success?: boolean };
     return result.success === true;
   } catch (error) {
-    // Cloudflare being down should not cost us a real application.
-    console.error("Could not reach Turnstile; letting the submission through:", error);
-    return true;
+    console.error("Could not reach Turnstile; saving the submission as spam for review:", error);
+    return false;
   }
 }
 

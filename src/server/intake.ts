@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { chapterForm, eventForm, gigForm, speakerForm, volunteerForm, type FormSpec } from "@/lib/forms";
 import { alertingForms, formsIn, imageExtension, MAX_PHOTO, poolOf, type Attachment, type Limits } from "../../netlify/lib/notify";
 import { db, dbConfigured } from "./db";
@@ -26,6 +26,16 @@ export const FIELDS: Record<string, string[]> = {
   player: ["email", "ref"],
 };
 
+/** Fields that hold a link, by form: they must be http(s), so nothing else can reach an href. */
+export const LINK_FIELDS: Record<string, string[]> = Object.fromEntries(
+  [chapterForm, volunteerForm, eventForm, gigForm, speakerForm].map((spec) => [spec.name, spec.fields.filter((f) => f.type === "url").map((f) => f.name)]),
+);
+
+/** The first link field holding something other than an http(s) URL, if any. */
+export function badLink(form: string, data: Record<string, string>) {
+  return (LINK_FIELDS[form] ?? []).find((name) => data[name] && !/^https?:\/\/[^\s]+$/i.test(data[name]));
+}
+
 /** Form fields that carry a file, by form. */
 export const FILES: Record<string, string[]> = { volunteer: ["headshot"], "chapter-application": ["headshot"] };
 
@@ -41,7 +51,17 @@ export function cleanFields(form: string, raw: FormData) {
   return data;
 }
 
-export const ipHash = (ip: string) => createHash("sha256").update(`qx-intake:${ip}`).digest("hex").slice(0, 32);
+/**
+ * A keyed hash of the sender's address, for the flood limit. Keyed with
+ * IP_HASH_SECRET: a plain hash of an IPv4 address can be reversed by trying
+ * all four billion. Without the secret (local runs) it falls back to the old
+ * unkeyed form.
+ */
+export function ipHash(ip: string) {
+  const secret = process.env.IP_HASH_SECRET;
+  if (!secret) return createHash("sha256").update(`qx-intake:${ip}`).digest("hex").slice(0, 32);
+  return createHmac("sha256", secret).update(ip).digest("hex").slice(0, 32);
+}
 
 /** Submissions from one network in the last hour, for a simple flood limit. */
 export async function recentFrom(hash: string) {
@@ -89,8 +109,15 @@ async function storePhoto(photo: Photo) {
 const PROFILE = ["name", "phone", "city", "country", "background", "links"] as const;
 
 /**
- * One transaction: the person (by email; blanks never overwrite what we
- * have), then the submission pointing at them. Returns the submission id.
+ * One transaction: the person (by email), then the submission pointing at
+ * them. Returns the submission id.
+ *
+ * Anyone can type anyone's email here, so a form only fills in a person who
+ * is new to us. For someone we already have, it changes nothing but a blank
+ * name: their phone, links, photo and consent stay as they are, and what they
+ * sent waits in the submission until the team accepts it in the admin, which
+ * then copies it onto their profile. Only a submission that passed the bot
+ * check touches `people` at all.
  */
 export async function saveSubmission(input: {
   form: string;
@@ -115,32 +142,22 @@ export async function saveSubmission(input: {
 
   return db().begin(async (tx) => {
     let personId: number | null = null;
-    if (validEmail) {
+    if (validEmail && input.turnstile) {
+      // site_person() (admin migration 0007) adds them, or only fills a blank name.
       const [person] = await tx<{ id: number }[]>`
-        insert into people (email, name, phone, city, country, background, links, photo_key, public_ok)
-        values (${email}, ${profile.name}, ${profile.phone}, ${profile.city}, ${profile.country}, ${profile.background}, ${profile.links},
-                ${photoKey}, ${form === "volunteer" && data.photo === "yes"})
-        on conflict (email) do update set
-          -- A name, once given, is kept: a quick Discord signup shouldn't shorten it.
-          name = case when people.name = '' then excluded.name else people.name end,
-          phone = coalesce(nullif(excluded.phone, ''), people.phone),
-          city = coalesce(nullif(excluded.city, ''), people.city),
-          country = coalesce(nullif(excluded.country, ''), people.country),
-          background = coalesce(nullif(excluded.background, ''), people.background),
-          links = coalesce(nullif(excluded.links, ''), people.links),
-          photo_key = coalesce(excluded.photo_key, people.photo_key),
-          public_ok = people.public_ok or excluded.public_ok
-        returning id`;
+        select site_person(${email}, ${profile.name}, ${profile.phone}, ${profile.city}, ${profile.country}, ${profile.background},
+                           ${profile.links}, ${photoKey}, ${form === "volunteer" && data.photo === "yes"}) as id`;
       personId = Number(person.id);
       // Applying puts them in the pipeline straight away, before anyone reviews.
-      if (form === "volunteer" && input.turnstile) {
+      // Someone already there keeps their record as it is; accepting updates it.
+      if (form === "volunteer") {
         await tx`insert into volunteers (person_id, status, availability) values (${personId}, 'applied', ${data.availability ?? ""})
-                 on conflict (person_id) do update set availability = excluded.availability`;
+                 on conflict (person_id) do nothing`;
       }
-      if (form === "speaker" && input.turnstile) {
+      if (form === "speaker") {
         await tx`insert into speakers (person_id, status, workplace, job_title, social)
                  values (${personId}, 'applied', ${data.workplace ?? ""}, ${data.jobTitle ?? ""}, ${data.social ?? ""})
-                 on conflict (person_id) do update set workplace = excluded.workplace, job_title = excluded.job_title, social = excluded.social`;
+                 on conflict (person_id) do nothing`;
       }
     }
     const [row] = await tx<{ id: number }[]>`

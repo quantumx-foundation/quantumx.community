@@ -1,5 +1,5 @@
 import { notify, passesTurnstile } from "../../../../netlify/lib/notify";
-import { cleanFields, dbConfigured, FIELDS, FILES, ipHash, mailLimits, markAcked, photoAttachment, readPhoto, recentFrom, saveSubmission } from "@/server/intake";
+import { badLink, cleanFields, dbConfigured, FIELDS, FILES, ipHash, mailLimits, markAcked, photoAttachment, readPhoto, recentFrom, saveSubmission } from "@/server/intake";
 
 /** Most submissions one network can send in an hour. Real people send one or two. */
 const PER_HOUR = 10;
@@ -16,7 +16,10 @@ export async function POST(request: Request) {
   const html = !request.headers.get("accept")?.includes("application/json") && request.headers.get("sec-fetch-mode") === "navigate";
   const back = (ok: boolean, status: number, error?: string) => {
     if (html) {
-      const to = new URL(request.headers.get("referer") || "/", request.url);
+      // Back to the page the form was on, but only on this site.
+      const here = new URL(request.url);
+      const from = new URL(request.headers.get("referer") || "/", here);
+      const to = from.origin === here.origin ? from : new URL("/", here);
       to.searchParams.set(ok ? "sent" : "error", "1");
       return Response.redirect(to.toString(), 303);
     }
@@ -52,6 +55,9 @@ export async function POST(request: Request) {
     return back(false, 400, "A phone or WhatsApp number is needed.");
   }
 
+  const link = badLink(form, data);
+  if (link) return back(false, 400, "Links need to start with https://");
+
   let photo = null;
   for (const field of FILES[form] ?? []) {
     const read = await readPhoto(raw.get(field));
@@ -60,7 +66,10 @@ export async function POST(request: Request) {
   }
   if ((form === "volunteer" || form === "chapter-application") && !photo) return back(false, 400, "Please add a photo of yourself (JPG, PNG, HEIC or WebP).");
 
+  // Last, as the token works once. A submission that fails it is still kept
+  // (marked spam, in case it was a person) but its photo isn't stored.
   const turnstile = await passesTurnstile(String(raw.get("cf-turnstile-response") ?? "") || undefined);
+  if (!turnstile) photo = null;
 
   let id: number;
   try {
