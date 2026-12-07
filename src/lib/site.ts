@@ -56,35 +56,41 @@ export const FOUNDATION_URL = "https://quantumx.foundation";
 
 export type FlagCode = "in" | "ae" | "gb" | "sg" | "my" | "au" | "kz" | "sa";
 
+/* Chapters are managed in the admin portal (Chapters); see src/server/content.ts. */
+
+/** A chapter runs in one city or on one campus. Its country is a flag and a name. */
 export type Chapter = {
-  code: FlagCode;
+  slug: string;
+  /** The city, or the campus: "Bengaluru", "IIT Madras". */
   name: string;
-  short: string;
+  kind: "city" | "campus";
+  /** Where a campus is; the same as the name for a city. */
+  city: string;
+  country: string;
+  /** Null for a country whose flag isn't drawn yet: the site shows a blank one. */
+  flag: FlagCode | null;
   status: "live" | "forming";
   summary: string;
-  /** Where the chapter sits on the world map: its main city. */
-  pin: { lat: number; lng: number };
+  /** Its spot on the world map, if it has one. */
+  pin: { lat: number; lng: number } | null;
 };
 
-/* Chapters and cities are managed in the admin portal (Chapters); see src/server/content.ts. */
-
-export type City = {
-  name: string;
-  /** The chapter this city sits under. */
-  country: FlagCode;
-  /** "live" once a city has a lead running it, "forming" while we look for one. */
-  status: "live" | "forming";
-};
+/** "Campus · Chennai, India" or "India": what sits under a chapter's name. */
+export function chapterPlace(c: Chapter) {
+  return c.kind === "campus" ? `Campus · ${c.city}, ${c.country}` : c.country;
+}
 
 /** "A, B and C" */
-export function listNames(items: Array<string | { short: string }>) {
-  const names = items.map((item) => (typeof item === "string" ? item : item.short));
+export function listNames(items: Array<string | { name: string }>) {
+  const names = items.map((item) => (typeof item === "string" ? item : item.name));
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
-/** "A, B and C" for cities, which have one name rather than a long and short one. */
-export function listCities(items: City[]) {
-  return listNames(items.map((c) => c.name));
+/** "A, B, C and 9 more": the first few names of a long list. */
+export function listSome(items: Array<string | { name: string }>, show = 5) {
+  if (items.length <= show + 1) return listNames(items);
+  const names = items.slice(0, show).map((item) => (typeof item === "string" ? item : item.name));
+  return `${names.join(", ")} and ${items.length - show} more`;
 }
 
 export type Program = {

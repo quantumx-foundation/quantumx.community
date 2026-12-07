@@ -68,6 +68,14 @@ export const chapterForm: FormSpec = {
     },
     { name: "country", label: "Country", type: "select", required: true, options: countries },
     {
+      name: "campus",
+      label: "Campus",
+      type: "text",
+      required: false,
+      placeholder: "IIT Madras",
+      hint: "Only for a campus chapter: your university or college. Leave empty for a city chapter.",
+    },
+    {
       name: "background",
       label: "What you do",
       type: "text",
@@ -84,7 +92,7 @@ export const chapterForm: FormSpec = {
     },
     {
       name: "plan",
-      label: "Why your city, and what you would run first",
+      label: "Why your city or campus, and what you would run first",
       type: "textarea",
       required: true,
       placeholder: "There's no quantum community here yet. I'd start with a monthly intro meetup at our campus.",

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Geist_Pixel } from "next/font/google";
 import Script from "next/script";
-import { GA_MEASUREMENT_ID, listNames } from "@/lib/site";
+import { GA_MEASUREMENT_ID, listNames, listSome } from "@/lib/site";
 import { getChapters } from "@/server/content";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
@@ -33,8 +33,8 @@ const title = "QuantumX Community";
 export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { liveChapters, formingChapters } = await getChapters();
-  const description = `A global community for people learning, researching and building quantum technology. Live in ${listNames(liveChapters)}; forming in ${listNames(formingChapters)}.`;
+  const { live, forming } = await getChapters();
+  const description = `A global community for people learning, researching and building quantum technology, in chapters run city by city and campus by campus. Live in ${listNames(live)}; forming in ${listSome(forming)}.`;
   return {
     metadataBase: new URL("https://quantumx.community"),
     title: { default: title, template: `%s · ${title}` },

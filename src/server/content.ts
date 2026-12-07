@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { EventItem } from "@/content/events";
 import type { NewsItem, NewsKind } from "@/content/news";
 import type { Speaker } from "@/content/speakers";
-import type { Chapter, City, FlagCode } from "@/lib/site";
+import type { Chapter, FlagCode } from "@/lib/site";
 import { db } from "./db";
 
 /**
@@ -71,40 +71,34 @@ export const getSpeakers = cache(async (): Promise<Speaker[]> => {
 });
 
 export type Chapters = {
+  /** Live first, then in the admin's order. */
   chapters: Chapter[];
-  liveChapters: Chapter[];
-  formingChapters: Chapter[];
-  cities: City[];
-  liveCities: City[];
-  formingCities: City[];
+  live: Chapter[];
+  forming: Chapter[];
+  /** The countries chapters are in, by name. */
+  countries: string[];
 };
 
 export const getChapters = cache(async (): Promise<Chapters> => {
-  const rows = await db()<{ id: number; name: string; short_name: string; status: "live" | "forming"; summary: string; kind: string; parent_id: number | null; flag_code: string; pin_lat: string | null; pin_lng: string | null }[]>`
-    select id, name, short_name, status, summary, kind, parent_id, flag_code, pin_lat, pin_lng
+  const rows = await db()<{ slug: string; name: string; kind: "city" | "campus"; city: string; country: string; flag_code: string; status: "live" | "forming"; summary: string; pin_lat: string | null; pin_lng: string | null }[]>`
+    select slug, name, kind, city, country, flag_code, status, summary, pin_lat, pin_lng
     from chapters where show_on_site and status in ('live', 'forming')
-    order by sort_order, name`;
-  // A country needs a flag the site can draw and a pin for the map.
-  const countries = rows.filter((r) => r.kind === "country" && flag(r.flag_code) && r.pin_lat != null && r.pin_lng != null);
-  const codeOf = new Map(countries.map((c) => [c.id, c.flag_code as FlagCode]));
-  const chapters: Chapter[] = countries.map((c) => ({
-    code: c.flag_code as FlagCode,
-    name: c.name,
-    short: c.short_name || c.name,
-    status: c.status,
-    summary: c.summary,
-    pin: { lat: Number(c.pin_lat), lng: Number(c.pin_lng) },
+    order by status = 'live' desc, sort_order, name`;
+  const chapters: Chapter[] = rows.map((r) => ({
+    slug: r.slug,
+    name: r.name,
+    kind: r.kind,
+    city: r.city || r.name,
+    country: r.country,
+    flag: flag(r.flag_code),
+    status: r.status,
+    summary: r.summary,
+    pin: r.pin_lat != null && r.pin_lng != null ? { lat: Number(r.pin_lat), lng: Number(r.pin_lng) } : null,
   }));
-  // Cities show under a country that's on the site.
-  const cities: City[] = rows
-    .filter((r) => r.kind === "city" && r.parent_id != null && codeOf.has(r.parent_id))
-    .map((r) => ({ name: r.short_name || r.name, country: codeOf.get(r.parent_id!)!, status: r.status }));
   return {
     chapters,
-    liveChapters: chapters.filter((c) => c.status === "live"),
-    formingChapters: chapters.filter((c) => c.status === "forming"),
-    cities,
-    liveCities: cities.filter((c) => c.status === "live"),
-    formingCities: cities.filter((c) => c.status === "forming"),
+    live: chapters.filter((c) => c.status === "live"),
+    forming: chapters.filter((c) => c.status === "forming"),
+    countries: [...new Set(chapters.map((c) => c.country).filter(Boolean))],
   };
 });

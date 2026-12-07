@@ -17,11 +17,11 @@ import { crew } from "@/content/crew";
 import { isUpcoming, sortedEvents } from "@/content/events";
 import { hackathon } from "@/content/hackathon";
 import { hosts, proofFrom } from "@/lib/proof";
-import { FOUNDATION_URL, SITE_URL, listCities, listNames, socials } from "@/lib/site";
+import { FOUNDATION_URL, SITE_URL, listNames, listSome, socials } from "@/lib/site";
 import { getChapters, getEvents, getNews, getSpeakers } from "@/server/content";
 
 export default async function Home() {
-  const [events, news, speakers, { chapters, liveChapters, formingChapters, formingCities }] = await Promise.all([
+  const [events, news, speakers, { chapters, live, forming }] = await Promise.all([
     getEvents(),
     getNews(),
     getSpeakers(),
@@ -67,9 +67,9 @@ export default async function Home() {
           </p>
           <dl className="mt-10 grid grid-cols-[5rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-3 border-t border-line pt-6">
             <dt className="font-mono text-xs uppercase tracking-wider text-muted">Live in</dt>
-            <dd className="leading-6">{listNames(liveChapters)}</dd>
+            <dd className="leading-6">{listNames(live)}</dd>
             <dt className="font-mono text-xs uppercase tracking-wider text-muted">Next</dt>
-            <dd className="leading-6">{listNames(formingChapters)}</dd>
+            <dd className="leading-6">{listSome(forming)}</dd>
           </dl>
           <div className="mt-10 flex flex-col items-start gap-5">
             <DiscordGate source="home" />
@@ -248,16 +248,16 @@ export default async function Home() {
           linkLabel="All chapters"
           aside={
             <p className="font-mono text-sm text-muted md:order-last md:w-full">
-              {liveChapters.length} live · {formingChapters.length} forming
+              {live.length} live · {forming.length} forming
             </p>
           }
         >
           Chapters
         </SectionHeading>
         <p className="mt-4 max-w-2xl text-muted">
-          India is live, and its cities are opening up one by one:{" "}
+          Every chapter is a city or a campus, run by people who live there.{" "}
           <Link href="/chapters/apply" className="text-purple underline decoration-dotted underline-offset-4 hover:text-fg">
-            {listCities(formingCities)} are looking for leads
+            {listSome(forming)} are looking for leads
           </Link>
           .
         </p>

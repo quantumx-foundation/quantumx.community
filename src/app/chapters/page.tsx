@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { ChapterGrid, ChapterTable, CityBoard } from "@/components/chapters";
+import { ChapterGrid, LeadBoard } from "@/components/chapters";
 import { DiscordGate } from "@/components/discord-gate";
 import { NewsCard } from "@/components/news-card";
 import { Button, PageHero, Tag, container } from "@/components/ui";
 import { WorldMap } from "@/components/world-map";
-import { FNB_URL, listCities, listNames, SWAG_URL, type City } from "@/lib/site";
+import { FNB_URL, listNames, listSome, SWAG_URL } from "@/lib/site";
 import { getChapters, getNews } from "@/server/content";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { liveChapters, formingChapters } = await getChapters();
+  const { live, forming } = await getChapters();
   return {
     title: "Chapters",
-    description: `QuantumX Community chapters: live in ${listNames(liveChapters)}, forming in ${listNames(formingChapters)}. Find yours or start one.`,
+    description: `QuantumX Community chapters, each a city or a campus: live in ${listNames(live)}, forming in ${listSome(forming)}. Find yours or start one.`,
     alternates: { canonical: "/chapters" },
   };
 }
@@ -31,11 +31,11 @@ const steps = [
   },
   {
     title: "Go live",
-    body: "Your chapter gets its flag on this page, a spot on the QuantumX Luma calendar and a line into every other chapter.",
+    body: "Your chapter gets its card and pin on this page, a spot on the QuantumX Luma calendar and a line into every other chapter.",
   },
 ];
 
-const faqFor = (formingCities: City[]) => [
+const faq = [
   {
     q: "Do I need to be a quantum expert to lead a chapter?",
     a: "No. You need to be organised and curious. The community brings the expertise; your job is to bring people together.",
@@ -75,25 +75,24 @@ const faqFor = (formingCities: City[]) => [
     a: "Yes. Campus chapters are a great way to start, and many of our events began as campus sessions.",
   },
   {
-    q: "My country isn't listed. Can I still start one?",
+    q: "My city isn't listed. Can I still start one?",
     a: "Yes. The forming list is where we already have momentum, not a limit. Reach out from anywhere.",
   },
   {
-    q: "India is already live. What does a city lead do there?",
-    a: `The India chapter exists, but each city runs on its own. If you lead ${listCities(formingCities)} or anywhere else in India, you run the local meetups, study circles and workshops, with the chapter behind you from day one.`,
+    q: "What does a chapter lead do?",
+    a: "You run the local meetups, study circles and workshops for your city or campus, with the whole community behind you from day one.",
   },
 ];
 
 export default async function ChaptersPage() {
-  const [{ liveChapters, formingChapters, liveCities, formingCities }, news] = await Promise.all([getChapters(), getNews()]);
+  const [{ live, forming }, news] = await Promise.all([getChapters(), getNews()]);
   const abroad = news.filter((n) => n.kind === "On the road");
-  const faq = faqFor(formingCities);
 
   return (
     <>
-      <PageHero eyebrow={`${liveChapters.length} live · ${formingChapters.length} forming`} title="One community, many cities">
-        QuantumX started in India and is live in {listNames(liveChapters)}. Chapters are forming in{" "}
-        {listNames(formingChapters)}, and Indian cities are opening up for leads.
+      <PageHero eyebrow={`${live.length} live · ${forming.length} forming`} title="One community, many cities and campuses">
+        Every QuantumX chapter is a city or a campus, run by people who live there. We&apos;re live in{" "}
+        {listNames(live)}, and chapters are forming in {listSome(forming)}.
       </PageHero>
 
       <section className={`${container} py-8`}>
@@ -103,21 +102,17 @@ export default async function ChaptersPage() {
         </div>
       </section>
 
-      <section className={`${container} py-20`}>
-        <ChapterTable />
-      </section>
-
       <section aria-labelledby="cities-title" className={`${container} py-16`}>
-        <Tag tone="outline">Cities</Tag>
+        <Tag tone="outline">Lead wanted</Tag>
         <h2 id="cities-title" className="mt-6 max-w-3xl text-4xl tracking-tight sm:text-5xl">
-          India is live. These cities need a lead.
+          These chapters need a lead.
         </h2>
         <p className="mt-4 max-w-2xl text-muted">
-          A country goes live first, then each city gets someone to run it. {listCities(liveCities)} already
-          {liveCities.length === 1 ? " runs" : " run"}; we&apos;re looking for leads in {listCities(formingCities)}.
+          A chapter goes live when someone takes it on. {listNames(live)} already
+          {live.length === 1 ? " runs" : " run"}; we&apos;re looking for leads for the rest.
         </p>
         <div className="mt-12">
-          <CityBoard />
+          <LeadBoard />
         </div>
       </section>
 

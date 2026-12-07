@@ -24,7 +24,7 @@ const groups = [
 ];
 
 export async function SiteFooter() {
-  const { liveChapters, formingChapters } = await getChapters();
+  const { live, forming } = await getChapters();
   return (
     <footer className="mt-24">
       <div className={`${container} grid gap-12 py-16 lg:grid-cols-[1.4fr_3fr]`}>
@@ -32,7 +32,7 @@ export async function SiteFooter() {
           <LogoMark className="mb-6 h-10 w-auto text-purple" />
           <PixelLogo size="sm" />
           <p className="mt-8 max-w-xs text-sm text-muted">
-            Live in {listNames(liveChapters)}. {formingChapters.length} chapters forming. A community of the{" "}
+            Live in {listNames(live)}. {forming.length} chapters forming. A community of the{" "}
             <a href={FOUNDATION_URL} className="text-fg underline decoration-dotted underline-offset-4 hover:text-purple">
               QuantumX Foundation
             </a>

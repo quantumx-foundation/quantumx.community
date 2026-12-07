@@ -3,14 +3,14 @@ import Link from "next/link";
 import { ApplyForm } from "@/components/apply-form";
 import { PageHero, Tag, container } from "@/components/ui";
 import { chapterForm } from "@/lib/forms";
-import { EVENTS_EMAIL, FNB_URL, listCities, listNames, SWAG_URL } from "@/lib/site";
+import { EVENTS_EMAIL, FNB_URL, listSome, SWAG_URL } from "@/lib/site";
 import { getChapters } from "@/server/content";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { formingChapters, formingCities } = await getChapters();
+  const { forming } = await getChapters();
   return {
     title: "Start a chapter",
-    description: `Apply to lead a QuantumX Community chapter in your city. Chapters are forming in ${listNames(formingChapters)}, city leads are wanted in ${listCities(formingCities)}, and anywhere else you want to start one.`,
+    description: `Apply to lead a QuantumX Community chapter in your city or on your campus. Leads are wanted in ${listSome(forming)}, and anywhere else you want to start one.`,
     alternates: { canonical: "/chapters/apply" },
   };
 }
@@ -70,22 +70,21 @@ const next = [
 ];
 
 export default async function ApplyPage() {
-  const { formingChapters, formingCities } = await getChapters();
-  // Name the cities looking for a lead beside the city field.
+  const { forming } = await getChapters();
+  // Name the chapters looking for a lead beside the city field.
   const form = {
     ...chapterForm,
     fields: chapterForm.fields.map((f) =>
-      f.name === "city" && formingCities.length
-        ? { ...f, hint: `We're actively looking for leads in ${listCities(formingCities)}, and anywhere else you name.` }
+      f.name === "city" && forming.length
+        ? { ...f, hint: `We're actively looking for leads in ${listSome(forming, 8)}, and anywhere else you name.` }
         : f,
     ),
   };
   return (
     <>
-      <PageHero eyebrow="Start a chapter" title="Apply to lead a chapter in your city">
-        Chapters are forming in {listNames(formingChapters)}, and we&apos;re looking for city leads across India in{" "}
-        {listCities(formingCities)}. If your city isn&apos;t on either list, apply anyway: they are where we have
-        momentum, not a limit.
+      <PageHero eyebrow="Start a chapter" title="Apply to lead a chapter in your city or on your campus">
+        We&apos;re looking for leads in {listSome(forming)}. If your city or campus isn&apos;t on the list, apply
+        anyway: it is where we have momentum, not a limit.
       </PageHero>
 
       <section aria-label="What leading a chapter involves" className={`${container} grid gap-12 pb-20 md:grid-cols-3`}>
