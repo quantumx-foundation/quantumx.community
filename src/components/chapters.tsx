@@ -22,16 +22,17 @@ function ChapterCard({ chapter, featured }: { chapter: Chapter; featured?: boole
         ) : live ? (
           <PixelFlag code={chapter.flag} className={`w-full ${featured ? "max-w-72" : "max-w-40"}`} />
         ) : (
-          // Forming flags sit in brand purple and show their real colours on hover.
-          <div className="grid w-full max-w-40 [&>*]:col-start-1 [&>*]:row-start-1">
-            <PixelFlag code={chapter.flag} tone="brand" className="w-full transition-opacity duration-500 group-hover:opacity-0" />
-            <PixelFlag code={chapter.flag} decorative className="w-full opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-          </div>
+          // Forming flags sit a little faded, and come up to full colour on hover.
+          <PixelFlag
+            code={chapter.flag}
+            className="w-full max-w-40 opacity-60 saturate-50 transition duration-500 group-hover:opacity-100 group-hover:saturate-100"
+          />
         )}
       </div>
       <h3 className="mt-6 text-lg leading-tight">{chapter.name}</h3>
       <p className="mt-0.5 font-mono text-xs uppercase tracking-wider text-muted">{chapterPlace(chapter)}</p>
-      <p className="mt-2 text-sm text-muted">{chapter.summary}</p>
+      {/* Three lines for every card, so flags line up across a row. */}
+      <p title={chapter.summary} className="mt-2 line-clamp-3 min-h-[3lh] text-sm text-muted">{chapter.summary}</p>
     </article>
   );
 }
@@ -50,7 +51,7 @@ function OpenChapterCard() {
         <BlankFlag className="w-full max-w-40 opacity-70 transition-opacity group-hover:opacity-100" />
       </div>
       <h3 className="mt-6 text-lg leading-tight">Bring your city or campus</h3>
-      <p className="mt-2 text-sm text-muted">
+      <p className="mt-2 line-clamp-3 min-h-[3lh] text-sm text-muted">
         Not on the map yet? Start a chapter where you are.
       </p>
       <span className="mt-3 font-pixel text-xs uppercase tracking-[0.2em] text-purple">Apply &rarr;</span>
