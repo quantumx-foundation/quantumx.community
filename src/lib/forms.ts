@@ -119,7 +119,13 @@ export const volunteerForm: FormSpec = {
       label: "How often you can help",
       type: "select",
       required: true,
-      options: ["Every event near me", "Once every month or two", "A few times a year"],
+      options: [
+        "Every event near me",
+        "Once or twice a month",
+        "Every couple of months",
+        "A few times a year",
+        "Whenever I can",
+      ],
     },
     {
       name: "why",
