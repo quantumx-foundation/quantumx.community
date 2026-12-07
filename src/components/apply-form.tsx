@@ -37,6 +37,35 @@ function limitDate(days: number | undefined) {
   };
 }
 
+/** Netlify takes at most 8 MB in one submission; this leaves room for the text fields. */
+const MAX_UPLOAD = 7 * 1024 * 1024;
+
+/** Longest side of an uploaded photo once shrunk. Plenty for a face, and a few hundred KB as JPEG. */
+const PHOTO_SIDE = 1200;
+
+/**
+ * Scales a photo down and re-encodes it as JPEG, so a phone camera's 10 MB
+ * original fits under Netlify's limit. Hands back the original when the
+ * browser cannot decode it (HEIC outside Safari, for one).
+ */
+async function shrinkPhoto(file: File): Promise<File> {
+  if (!file.type.startsWith("image/")) return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob) return file;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "") || "photo"}.jpg`, { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
+
 function Label({ field }: { field: Field }) {
   return (
     <>
@@ -72,7 +101,7 @@ function Consent({ field }: { field: Field }) {
 }
 
 export function ApplyForm({ form }: { form: FormSpec }) {
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "too-big">("idle");
   // Bumped after a failed send, so the Turnstile widget remounts with a fresh token.
   const [attempt, setAttempt] = useState(0);
 
@@ -80,11 +109,34 @@ export function ApplyForm({ form }: { form: FormSpec }) {
     event.preventDefault();
     setStatus("sending");
     const data = new FormData(event.currentTarget);
+    const files = form.fields.filter((field) => field.type === "file");
     try {
+      // A form with a file goes up as multipart, which Netlify needs for uploads.
+      let body: FormData | string;
+      if (files.length) {
+        let size = 0;
+        for (const field of files) {
+          const file = data.get(field.name);
+          if (!(file instanceof File) || !file.size) {
+            data.delete(field.name);
+            continue;
+          }
+          const photo = await shrinkPhoto(file);
+          size += photo.size;
+          data.set(field.name, photo);
+        }
+        if (size > MAX_UPLOAD) {
+          setStatus("too-big");
+          return;
+        }
+        body = data;
+      } else {
+        body = new URLSearchParams(data as unknown as Record<string, string>).toString();
+      }
       const response = await fetch(FORM_ACTION, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams(data as unknown as Record<string, string>).toString(),
+        headers: files.length ? undefined : { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
       });
       if (!response.ok) throw new Error(String(response.status));
       // They just gave us their email, so the Discord button needn't ask again.
@@ -133,6 +185,14 @@ export function ApplyForm({ form }: { form: FormSpec }) {
               <Label field={field} />
               {field.type === "textarea" ? (
                 <textarea name={field.name} required={field.required} maxLength={maxLength(field.type)} rows={5} className={inputClass} />
+              ) : field.type === "file" ? (
+                <input
+                  type="file"
+                  name={field.name}
+                  required={field.required}
+                  accept={field.accept}
+                  className={`${inputClass} cursor-pointer file:mr-4 file:cursor-pointer file:border-0 file:bg-purple file:px-4 file:py-2 file:font-mono file:text-xs file:uppercase file:tracking-wider file:text-bg`}
+                />
               ) : field.type === "select" ? (
                 <select name={field.name} required={field.required} defaultValue="" className={`select ${inputClass}`}>
                   <option value="" disabled>
@@ -175,6 +235,7 @@ export function ApplyForm({ form }: { form: FormSpec }) {
       </div>
 
       <p aria-live="polite" className="mt-6 text-sm text-purple">
+        {status === "too-big" && "That photo is too large to send. Please pick one under 7 MB."}
         {status === "error" && (
           <>
             That didn&apos;t send. Please try again, or email us at{" "}

@@ -7,11 +7,13 @@ export const FORM_ACTION = "/__forms.html";
 export type Field = {
   name: string;
   label: string;
-  type: "text" | "email" | "tel" | "url" | "number" | "date" | "textarea" | "select" | "checkbox";
+  type: "text" | "email" | "tel" | "url" | "number" | "date" | "textarea" | "select" | "checkbox" | "file";
   required?: boolean;
   hint?: string;
   options?: string[];
   placeholder?: string;
+  /** File types a file field takes, as in the input's accept attribute. */
+  accept?: string;
   /** Lower bound for a number field. */
   min?: number;
   /** Earliest date allowed, counted from the day the form is opened. */
@@ -135,6 +137,14 @@ export const volunteerForm: FormSpec = {
       hint: "A line or two is plenty. Tell us if you've helped run events before.",
     },
     { name: "links", label: "A link to you", type: "text", placeholder: "LinkedIn, GitHub or Instagram" },
+    {
+      name: "headshot",
+      label: "A photo of you",
+      type: "file",
+      required: true,
+      accept: "image/*",
+      hint: "A clear, recent photo of your face, so the event lead knows who to look for.",
+    },
     {
       name: "photo",
       label: "If I join the crew, QuantumX can show my name, photo and role on this site.",

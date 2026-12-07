@@ -9,7 +9,9 @@ import { gigCompany, gigRole, renderGigEmail, renderGigText } from "../lib/gig-e
 import { renderSpeakerEmail, renderSpeakerText, speakerName } from "../lib/speaker-email.js";
 import { renderVolunteerEmail, renderVolunteerText, volunteerName, volunteerPlace } from "../lib/volunteer-email.js";
 
-type Letter = { subject: string; html: string; text: string };
+type Attachment = { filename: string; content: string };
+
+type Letter = { subject: string; html: string; text: string; attachments?: Attachment[] };
 
 type Pool = "acks" | "invites";
 
@@ -17,7 +19,10 @@ type Pool = "acks" | "invites";
  * One entry per form declared in public/__forms.html. `alert` goes to the team,
  * `ack` to the sender, counted against `pool` (acks unless it says otherwise).
  */
-const forms: Record<string, { alert?: (data: Submission) => Letter; ack: () => Letter; pool?: Pool }> = {
+const forms: Record<
+  string,
+  { alert?: (data: Submission, photo?: Attachment) => Letter; ack: () => Letter; pool?: Pool; photo?: string }
+> = {
   "chapter-application": {
     alert: (data) => ({
       subject: `Chapter application: ${applicationPlace(data)} (${applicantName(data)})`,
@@ -35,12 +40,14 @@ const forms: Record<string, { alert?: (data: Submission) => Letter; ack: () => L
     ack: eventAck,
   },
   volunteer: {
-    alert: (data) => ({
+    alert: (data, photo) => ({
       subject: `Volunteer: ${volunteerPlace(data)} (${volunteerName(data)})`,
-      html: renderVolunteerEmail(data),
-      text: renderVolunteerText(data),
+      html: renderVolunteerEmail(data, Boolean(photo)),
+      text: renderVolunteerText(data, Boolean(photo)),
+      attachments: photo ? [photo] : undefined,
     }),
     ack: volunteerAck,
+    photo: "headshot",
   },
   gig: {
     alert: (data) => ({
@@ -144,6 +151,39 @@ function readSubmission(event: FormSubmittedEvent) {
   return { name, data };
 }
 
+/** Biggest photo we attach. The site shrinks photos well under this before upload. */
+const MAX_PHOTO = 8 * 1024 * 1024;
+
+/**
+ * Downloads a photo Netlify stored with the submission, ready to attach to
+ * the alert. Netlify hands a file field over as an object with a url; a plain
+ * string there was typed by hand, not uploaded, so it is never fetched.
+ * Returns nothing on any trouble: the photo is still in Netlify either way.
+ */
+async function readPhoto(value: unknown): Promise<Attachment | undefined> {
+  if (!value || typeof value !== "object") return undefined;
+  const { url, filename } = value as { url?: unknown; filename?: unknown };
+  if (typeof url !== "string" || !url.startsWith("https://")) return undefined;
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    const type = response.headers.get("content-type") ?? "";
+    if (!response.ok || !type.startsWith("image/")) {
+      console.warn("Could not fetch the uploaded photo:", response.status, type);
+      return undefined;
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.length > MAX_PHOTO) {
+      console.warn("Uploaded photo is too large to attach:", bytes.length);
+      return undefined;
+    }
+    const name = typeof filename === "string" && /^[\w .-]{1,100}$/.test(filename) ? filename : "photo.jpg";
+    return { filename: name, content: bytes.toString("base64") };
+  } catch (error) {
+    console.error("Could not fetch the uploaded photo:", error);
+    return undefined;
+  }
+}
+
 /**
  * Posts one email through Resend. Never throws: a failed acknowledgement must
  * not take the alert down with it, and the submission is already saved either way.
@@ -160,6 +200,7 @@ async function send(key: string, mail: Letter & { to: string; replyTo?: string; 
         subject: mail.subject,
         html: mail.html,
         text: mail.text,
+        attachments: mail.attachments,
       }),
     });
     if (!response.ok) {
@@ -223,7 +264,8 @@ const handlers = {
     if (!form.alert) {
       // Nothing for the team on this form.
     } else if (!day || day.alerts < ALERTS_PER_DAY) {
-      mails.push({ ...form.alert(data), to: inbox, replyTo: sender, label: "alert" });
+      const photo = form.photo ? await readPhoto((data as Record<string, unknown>)[form.photo]) : undefined;
+      mails.push({ ...form.alert(data, photo), to: inbox, replyTo: sender, label: "alert" });
     } else {
       console.error(`DAILY ALERT CAP REACHED (${ALERTS_PER_DAY}): ${name} submission kept in Netlify, not emailed.`);
     }

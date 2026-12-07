@@ -25,7 +25,12 @@ export function volunteerPlace(data: Submission) {
   return [get("city"), get("country")].filter(Boolean).join(", ") || "somewhere";
 }
 
-export function renderVolunteerEmail(data: Submission) {
+/** What the alert says about the photo: attached, or waiting in Netlify when it could not be fetched. */
+function photoNote(attached: boolean) {
+  return attached ? "Attached to this email" : "Uploaded; open the submission in Netlify to see it";
+}
+
+export function renderVolunteerEmail(data: Submission, photo = false) {
   const get = reader(data);
   const name = volunteerName(data);
   const where = volunteerPlace(data);
@@ -42,6 +47,7 @@ export function renderVolunteerEmail(data: Submission) {
     ["How often they can help", escapeHtml(get("availability")) || blank],
     ["Why they want to help", escapeMultiline(get("why")) || blank],
     ["A link to them", get("links") ? renderLink(get("links")) : blank],
+    ["Photo", photoNote(photo)],
     ["Name and photo on the site", get("photo") ? "Agreed" : notConfirmed],
     ["Code of conduct", get("conduct") ? "Accepted" : notConfirmed],
   ];
@@ -62,7 +68,7 @@ export function renderVolunteerEmail(data: Submission) {
   });
 }
 
-export function renderVolunteerText(data: Submission) {
+export function renderVolunteerText(data: Submission, photo = false) {
   const intro = `${volunteerName(data)} wants to volunteer at QuantumX events in ${volunteerPlace(data)}.`;
-  return renderText(intro, data, ["name", "email", "phone", "city", "country", "background", "availability", "why", "links"]);
+  return renderText(intro, data, ["name", "email", "phone", "city", "country", "background", "availability", "why", "links"]) + `photo: ${photoNote(photo)}\n`;
 }
