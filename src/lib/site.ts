@@ -54,7 +54,7 @@ export const navLinks = [
 export const SITE_URL = "https://quantumx.community";
 export const FOUNDATION_URL = "https://quantumx.foundation";
 
-export type FlagCode = "in" | "ae" | "gb" | "sg" | "my" | "au" | "kz" | "sa";
+export type FlagCode = "in" | "ae" | "gb" | "sg" | "my" | "au" | "kz" | "sa" | "us";
 
 /* Chapters are managed in the admin portal (Chapters); see src/server/content.ts. */
 

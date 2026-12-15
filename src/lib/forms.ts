@@ -36,7 +36,7 @@ export type FormSpec = {
 };
 
 /** The countries the site can draw a flag for, then a catch-all. */
-const countries = ["India", "United Arab Emirates", "United Kingdom", "Singapore", "Malaysia", "Australia", "Kazakhstan", "Saudi Arabia", "Somewhere else"];
+const countries = ["India", "United Arab Emirates", "United Kingdom", "Singapore", "Malaysia", "Australia", "Kazakhstan", "Saudi Arabia", "United States", "Somewhere else"];
 
 const conduct: Field = {
   name: "conduct",

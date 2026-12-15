@@ -102,6 +102,13 @@ const paint: Record<FlagCode, Paint> = {
     if (row === 17 && col >= 28 && col <= 30) return "#FFFFFF";
     return "#006C35";
   },
+  us: (x, y) => {
+    const col = Math.floor(x);
+    const row = Math.floor(y);
+    // Canton over the top seven stripes, with a grid of single-pixel stars.
+    if (col < 16 && row < 14) return col % 3 === 1 && row % 3 === 1 ? "#FFFFFF" : "#0A3161";
+    return Math.floor(row / 2) % 2 === 0 ? "#B31942" : "#FFFFFF";
+  },
 };
 
 const names: Record<FlagCode, string> = {
@@ -113,6 +120,7 @@ const names: Record<FlagCode, string> = {
   au: "Australia",
   kz: "Kazakhstan",
   sa: "Saudi Arabia",
+  us: "United States",
 };
 
 /**

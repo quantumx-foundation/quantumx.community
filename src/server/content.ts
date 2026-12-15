@@ -18,7 +18,7 @@ import { db } from "./db";
  * Each getter is cached per render, so several components can ask freely.
  */
 
-const FLAGS = new Set<string>(["in", "ae", "gb", "sg", "my", "au", "kz", "sa"]);
+const FLAGS = new Set<string>(["in", "ae", "gb", "sg", "my", "au", "kz", "sa", "us"]);
 const flag = (code: string): FlagCode | null => (FLAGS.has(code) ? (code as FlagCode) : null);
 
 /** Public images are served by /media, which only reads keys under public/. */
