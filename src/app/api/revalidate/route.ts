@@ -12,5 +12,8 @@ export async function POST(request: Request) {
   const ok = secret.length >= 16 && given.length === secret.length && timingSafeEqual(Buffer.from(given), Buffer.from(secret));
   if (!ok) return Response.json({ ok: false }, { status: 401 });
   revalidatePath("/", "layout");
+  // The feeds the other QuantumX sites read sit outside the layout.
+  revalidatePath("/api/events");
+  revalidatePath("/api/speakers");
   return Response.json({ ok: true });
 }
