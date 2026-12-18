@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ApplyForm } from "@/components/apply-form";
 import { JobBoard } from "@/components/job-board";
-import { PageHero, Tag, container } from "@/components/ui";
+import { Button, PageHero, Tag, container } from "@/components/ui";
 import { gigForm } from "@/lib/forms";
 import { getGigs, getSettings } from "@/server/content";
 
@@ -19,7 +19,7 @@ export default async function GigsPage() {
 
   return (
     <>
-      <PageHero eyebrow="Gig board" title="Work in quantum">
+      <PageHero eyebrow="Gig board" title="Work in quantum" corner={gigs.length > 0 && <Button href="#post">Post a role</Button>}>
         {gigs.length ? (
           <>
             Jobs, internships and research positions across the quantum industry, not only at QuantumX. Search and
