@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { FlagCode } from "@/lib/site";
 
 const W = 39;
@@ -131,25 +132,64 @@ const names: Record<FlagCode, string> = {
 export function BlankFlag({ className = "" }: { className?: string }) {
   const cx = Math.floor(W / 2);
   const cy = Math.floor(H / 2);
-  const dots = [];
+  return (
+    <DotMatrix
+      className={className}
+      aria-hidden
+      fill={(x, y) => {
+        const col = Math.floor(x);
+        const row = Math.floor(y);
+        const onPlus = (row === cy && Math.abs(col - cx) <= 4) || (col === cx && Math.abs(row - cy) <= 4);
+        return onPlus ? "var(--purple)" : "var(--line)";
+      }}
+    />
+  );
+}
+
+/**
+ * Draws a 39×26 dot matrix cheaply. Neighbouring cells of one colour are
+ * merged into solid runs (one path per colour), and a single repeating mask
+ * cuts the gaps between dots. It looks the same as one square per cell but
+ * is about 1 KB instead of 75 KB, which matters because a page sends each
+ * flag twice (as HTML and again as page data).
+ */
+function DotMatrix({
+  fill,
+  className,
+  ...aria
+}: {
+  fill: Paint;
+  className: string;
+  role?: "img";
+  "aria-label"?: string;
+  "aria-hidden"?: boolean;
+}) {
+  const id = useId();
+  const paths = new Map<string, string>();
   for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const onPlus = (y === cy && Math.abs(x - cx) <= 4) || (x === cx && Math.abs(y - cy) <= 4);
-      dots.push(
-        <rect
-          key={`${x}-${y}`}
-          x={x + 0.08}
-          y={y + 0.08}
-          width={0.84}
-          height={0.84}
-          fill={onPlus ? "var(--purple)" : "var(--line)"}
-        />,
-      );
+    let start = 0;
+    for (let x = 1; x <= W; x++) {
+      const colour = fill(start + 0.5, y + 0.5);
+      if (x < W && fill(x + 0.5, y + 0.5) === colour) continue;
+      paths.set(colour, (paths.get(colour) ?? "") + `M${start} ${y}h${x - start}v1h-${x - start}z`);
+      start = x;
     }
   }
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} aria-hidden shapeRendering="crispEdges" className={className}>
-      {dots}
+    <svg viewBox={`0 0 ${W} ${H}`} shapeRendering="crispEdges" className={className} {...aria}>
+      <defs>
+        <pattern id={`${id}p`} width="1" height="1" patternUnits="userSpaceOnUse">
+          <rect x="0.08" y="0.08" width="0.84" height="0.84" fill="#fff" />
+        </pattern>
+        <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
+          <rect width={W} height={H} fill={`url(#${id}p)`} />
+        </mask>
+      </defs>
+      <g mask={`url(#${id}m)`}>
+        {[...paths].map(([colour, d]) => (
+          <path key={colour} d={d} fill={colour} />
+        ))}
+      </g>
     </svg>
   );
 }
@@ -182,31 +222,13 @@ export function PixelFlag({
   decorative?: boolean;
   className?: string;
 }) {
-  const dots = [];
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      dots.push(
-        <rect
-          key={`${x}-${y}`}
-          x={x + 0.08}
-          y={y + 0.08}
-          width={0.84}
-          height={0.84}
-          fill={tone === "brand" ? toBrand(paint[code](x + 0.5, y + 0.5)) : paint[code](x + 0.5, y + 0.5)}
-        />,
-      );
-    }
-  }
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
+    <DotMatrix
+      className={className}
       role={decorative ? undefined : "img"}
       aria-label={decorative ? undefined : `Flag of ${names[code]}`}
       aria-hidden={decorative || undefined}
-      shapeRendering="crispEdges"
-      className={className}
-    >
-      {dots}
-    </svg>
+      fill={(x, y) => (tone === "brand" ? toBrand(paint[code](x, y)) : paint[code](x, y))}
+    />
   );
 }
