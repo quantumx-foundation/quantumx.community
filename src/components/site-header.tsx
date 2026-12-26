@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogoMark } from "./logo-mark";
+import { ChristmasLogoMark } from "./logo-mark";
 import { container } from "./ui";
 import { navLinks } from "@/lib/site";
 
@@ -8,7 +8,7 @@ export function SiteHeader() {
     <header className={`${container} py-6`}>
       <div className="flex items-center justify-between gap-6">
         <Link href="/" className="flex items-center gap-3 font-pixel text-sm uppercase tracking-[0.2em] text-purple">
-          <LogoMark className="h-5 w-auto" />
+          <ChristmasLogoMark className="h-7" />
           Community
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-6 text-sm text-muted md:flex">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BitStrip } from "./animations";
 import { DiscordGate } from "./discord-gate";
-import { LogoMark } from "./logo-mark";
+import { ChristmasLogoMark } from "./logo-mark";
 import { PixelLogo } from "./pixel-logo";
 import { container } from "./ui";
 import { EVENTS_EMAIL, FOUNDATION_URL, listNames, navLinks, socials } from "@/lib/site";
@@ -29,7 +29,7 @@ export async function SiteFooter() {
     <footer className="mt-24">
       <div className={`${container} grid gap-12 py-16 lg:grid-cols-[1.4fr_3fr]`}>
         <div>
-          <LogoMark className="mb-6 h-10 w-auto text-purple" />
+          <ChristmasLogoMark className="mb-6 h-10 text-purple" />
           <PixelLogo size="sm" />
           <p className="mt-8 max-w-xs text-sm text-muted">
             Live in {listNames(live)}. {forming.length} chapters forming. A community of the{" "}
